@@ -117,7 +117,7 @@ BUILD_FLAGS  := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" $(if $(RELEASE),
 TEST_FLAGS   := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" --unit-test
 EXPORT_FLAGS := -e -r -w -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
-.PHONY: all build sim run test sideload export fonts font-sources check-fonts \
+.PHONY: all build sim run test sideload export fonts font-sources check-fonts check-settings \
         check check-manifests check-lite test-sideload \
         clean help check-help
 
@@ -266,6 +266,11 @@ check-fonts:
 	@echo "Checking the fonts..."
 	@python3 tools/make-fonts.py --check
 
+## Check that the settings agree: the properties, the phone, the watch's menu and the code
+check-settings:
+	@echo "Checking the settings..."
+	@python3 tools/check-settings.py
+
 ## Check that the manifests carry their pinned ids and agree on everything else
 check-manifests:
 	@echo "Checking the manifests..."
@@ -284,8 +289,8 @@ test-sideload:
 	@python3 tools/test-sideload.py
 
 # Every check that needs no SDK, so it runs on a bare clone.
-## Run the consistency checks: the manifests, the fonts, the tests of the tools, and the help
-check: check-manifests check-fonts test-sideload check-help
+## Run the consistency checks: the manifests, the fonts, the settings, the tests of the tools, and the help
+check: check-manifests check-fonts check-settings test-sideload check-help
 
 ## Remove build output
 clean:

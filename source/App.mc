@@ -18,7 +18,13 @@ class App extends Application.AppBase {
         return [face];
     }
 
-    // A setting changed on the phone.
+    // The settings on the watch.
+    function getSettingsView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] or Null {
+        SettingsMenu.changed = method(:onSettingsChanged);
+        return SettingsMenu.build();
+    }
+
+    // A setting changed, on the phone or in the watch's menu.
     function onSettingsChanged() as Void {
         var face = _face;
         if (face != null) {

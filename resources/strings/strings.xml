@@ -10,4 +10,82 @@
     <string id="AppVersion">Unknown</string>
     <string id="AppCommit">Unknown</string>
 
+    <!-- The settings (design/DESIGN.md section 10): names and values, on the phone and the watch. -->
+    <string id="SettingLayout">Layout</string>
+    <string id="LayoutHorizontal">Horizontal</string>
+    <string id="LayoutVertical">Vertical</string>
+    <string id="LayoutGauge">Gauge</string>
+    <string id="SettingGauge">Gauge</string>
+    <string id="GaugeFixed">Fixed, the day</string>
+    <string id="GaugeRotating">Rotating, now at 12</string>
+    <string id="SettingDayStart">Gauge day starts</string>
+    <string id="SettingDayEnd">Gauge day ends</string>
+    <string id="SettingTwentyFour">24-hour</string>
+    <string id="SettingPadHour">Zero-pad hour</string>
+    <string id="SettingColorHours">Hours color</string>
+    <string id="SettingMinutes">Minutes color</string>
+    <string id="MinutesEvent">Current event</string>
+    <string id="MinutesFree">Gray</string>
+    <string id="MinutesCustom">Custom</string>
+    <string id="SettingColorMinutes">Custom minutes color</string>
+    <string id="SettingHourTicks">Hour ticks</string>
+    <string id="SettingHourLabels">Hour labels</string>
+    <string id="SettingEventInfo">Event info</string>
+    <string id="EventInfoBoth">Title and description</string>
+    <string id="EventInfoTitle">Title only</string>
+    <string id="SettingEventInProgress">Event in progress</string>
+    <string id="InProgressIndicator">Symbol</string>
+    <string id="InProgressFilled">Filled box</string>
+    <string id="SettingUpcoming">Upcoming symbol</string>
+    <string id="SettingColorBy">Event colors</string>
+    <string id="ColorByType">By type</string>
+    <string id="ColorByImportance">By importance</string>
+    <string id="ColorByUniform">One color</string>
+    <string id="SettingColorMeeting">Meeting color</string>
+    <string id="SettingColorFocus">Focus color</string>
+    <string id="SettingColorPersonal">Personal color</string>
+    <string id="SettingColorSport">Sport color</string>
+    <string id="SettingColorTravel">Travel color</string>
+    <string id="SettingColorHigh">High importance color</string>
+    <string id="SettingColorNormal">Normal importance color</string>
+    <string id="SettingColorLow">Low importance color</string>
+    <string id="SettingColorUniform">One color for all</string>
+    <string id="ColorPrompt">A color as #RRGGBB, for example #3D8BFF</string>
+    <string id="On">On</string>
+    <string id="Off">Off</string>
+    <string id="SettingColors">Colors</string>
+    <string id="SettingColorsMore">Time and events</string>
+
+    <!-- The watch menu's palette (MenuRows.palette). -->
+    <string id="ColorWhite">White</string>
+    <string id="ColorGray">Gray</string>
+    <string id="ColorRed">Red</string>
+    <string id="ColorCoral">Coral</string>
+    <string id="ColorOrange">Orange</string>
+    <string id="ColorAmber">Amber</string>
+    <string id="ColorYellow">Yellow</string>
+    <string id="ColorGreen">Green</string>
+    <string id="ColorMint">Mint</string>
+    <string id="ColorTeal">Teal</string>
+    <string id="ColorCyan">Cyan</string>
+    <string id="ColorBlue">Blue</string>
+    <string id="ColorIndigo">Indigo</string>
+    <string id="ColorViolet">Violet</string>
+    <string id="ColorMagenta">Magenta</string>
+    <string id="ColorPink">Pink</string>
+
+    <!-- The About page. -->
+    <string id="AboutTitle">About</string>
+    <string id="AboutMore">Version and credits</string>
+    <string id="AboutVersion">Version</string>
+    <string id="AboutBuild">Build</string>
+    <string id="AboutFonts">Fonts</string>
+    <string id="AboutFontsNames">Ubuntu, Ubuntu Mono</string>
+    <string id="AboutCopyright">Fonts copyright 2011</string>
+    <string id="AboutCopyrightHolder">Canonical Ltd</string>
+    <string id="AboutLicence">Fonts licence</string>
+    <string id="AboutLicenceName">Ubuntu Font Licence 1.0</string>
+    <string id="AboutLicenceText">Licence text</string>
+    <string id="AboutLicenceLink">ubuntu.com/legal/font-licence</string>
+
 </resources>
