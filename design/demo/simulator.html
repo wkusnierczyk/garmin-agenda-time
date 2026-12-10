@@ -118,7 +118,7 @@ textarea{width:100%;min-height:120px;font-family:var(--f-data);font-size:12.5px;
         <div class="cols">
           <label class="f wide"><span>Display</span><select id="device" data-k="device"></select></label>
           <label class="f wide"><span>Layout</span><select id="layout" data-k="layout">
-            <option value="horizontal">Horizontal: day left to right</option><option value="vertical">Vertical: day bottom to top</option><option value="radial">Radial: day around the edge</option></select></label>
+            <option value="horizontal">Horizontal: day left to right</option><option value="vertical">Vertical: day bottom to top</option><option value="gauge">Gauge: day around the bezel, open at the bottom</option><option value="radial">Radial: day around the edge (draft)</option></select></label>
           <label class="f wide"><span>Always-on preview</span><span><input type="checkbox" id="aod" data-k="display.aod"></span></label>
         </div>
         <p class="hint" id="devHint"></p>
@@ -139,6 +139,10 @@ textarea{width:100%;min-height:120px;font-family:var(--f-data);font-size:12.5px;
       <section class="group">
         <h2>Timeline</h2>
         <div class="cols">
+          <label class="f wide" data-gonly="1"><span>Gauge</span><select id="gauge" data-k="tl.gauge">
+            <option value="fixed">Fixed: the whole day, the hand moves</option><option value="rotating">Rotating: now at 12, the day moves</option></select></label>
+          <label class="f" data-gfixed="1"><span>Day starts</span><input type="range" id="dayStart" data-k="tl.startH" min="0" max="23" step="1"><output></output></label>
+          <label class="f" data-gfixed="1"><span>Day ends</span><input type="range" id="dayEnd" data-k="tl.endH" min="1" max="24" step="1"><output></output></label>
           <label class="f wide" data-ronly="1"><span>Dial</span><select id="dial" data-k="tl.dial">
             <option value="12">12 hours</option><option value="24">24 hours</option></select></label>
           <label class="f wide"><span>Hour marks</span><span class="sw"><input type="checkbox" id="hourTicks" data-k="tl.hourTicks"> ticks <input type="checkbox" id="hourLabels" data-k="tl.hourLabels"> labels every 3&nbsp;h</span></label>
@@ -245,9 +249,10 @@ const FIXED_TL={windowMode:"rolling",axisW:0.7,eventDots:false,nowR:1.3,thickMod
 const FIXED_LAYOUT={
   horizontal:{pastH:1.5,aheadH:6.5,marginY:0.075,timeTop:0.18,timeH:0.15,lineTop:0.35,lineH:0.26,infoTop:0.63,infoH:0.25,infoW:0.61},
   vertical:{pastH:1,aheadH:6.5,marginY:0.10,infoTop:0.63,infoH:0.21,infoW:0.53},
-  radial:{pastH:1,aheadH:11,marginY:0.075,timeTop:0.26,timeH:0.14,lineTop:0,lineH:0,infoTop:0.45,infoH:0.24,infoW:0.45}};
+  radial:{pastH:1,aheadH:11,marginY:0.075,timeTop:0.26,timeH:0.14,lineTop:0,lineH:0,infoTop:0.45,infoH:0.24,infoW:0.45},
+  gauge:{pastH:6,aheadH:6,marginY:0.075,timeTop:0.27,timeH:0.14,lineTop:0,lineH:0,infoTop:0.47,infoH:0.21,infoW:0.45}};
 const FIXED_COLOR={current:"progress",elapsedDim:0.4};
-DEFAULTS.face.minCustom="#3FC1D9";DEFAULTS.tl.dial="12";DEFAULTS.tl.infoCurStyle="indicator";
+DEFAULTS.face.minCustom="#3FC1D9";DEFAULTS.tl.dial="12";DEFAULTS.tl.gauge="fixed";DEFAULTS.tl.infoCurStyle="indicator";
 function applyFixed(){Object.assign(S.face,FIXED_FACE);Object.assign(S.tl,FIXED_TL,FIXED_LAYOUT[S.layout]||{});Object.assign(S.color,FIXED_COLOR);S.display.outlines=false}
 const PER_KEYS=["tl.pastH","tl.aheadH","tl.infoTop","tl.infoH","tl.infoW","tl.infoLS","tl.hAlign"];
 DEFAULTS.per={
@@ -323,20 +328,25 @@ function draw(){
   if(aod){const k=Math.floor(now)%4;ctx.translate([0,2,0,-2][k]*s,[0,0,2,0][k]*s)}
 
   // ---- timeline, written along two axes: u runs with time, v runs across the line ----
-  const radial=S.layout==="radial";
+  const gauge=S.layout==="gauge",radial=S.layout==="radial"||gauge; // the gauge is drawn on the radial layout's ring
   const horiz=S.layout==="horizontal"||radial; // radial: time and info boxes are placed as in horizontal, inside the ring
   // radial ring (px at 454, x s): track circle, event band outside it up to the bezel, content circle inside
-  const dialMin=radial&&String(S.tl.dial)==="24"?1440:720;
+  const dialMin=!gauge&&radial&&String(S.tl.dial)==="24"?1440:720;
   const rO=rad-8*s,rT=rO-32*s-T.gap*s,rIn=rT-27*s;
   const radB=radial?rIn:rad,roundish=d.round||radial; // the circle the time and info box must fit in
   let t0,t1;
   if(T.windowMode==="rolling"){t0=now-T.pastH*60;t1=now+T.aheadH*60}else{t0=T.startH*60;t1=Math.max(T.endH*60,t0+60)}
-  if(radial){t0=now-T.pastH*60;t1=t0+dialMin} // one full turn of the dial, starting pastH behind the hand
+  if(radial&&!gauge){t0=now-T.pastH*60;t1=t0+dialMin} // one full turn of the dial, starting pastH behind the hand
+  // gauge: three quarters of a turn, clockwise from 7:30 to 4:30. Fixed: the day, from its start to its end;
+  // rotating: as many hours behind now as ahead, so that now stays at 12
+  if(gauge){if(S.tl.gauge==="rotating"){t0=now-T.pastH*60;t1=now+T.aheadH*60}else{t0=S.tl.startH*60;t1=Math.max(S.tl.endH*60,t0+60)}}
+  const hand=clamp(now,t0,t1); // where the hand points: a fixed gauge holds it at an end outside the day
   const Lu=horiz?W:H;let uA=T.marginY*Lu, uB=(1-T.marginY)*Lu;
   const up=horiz&&T.barSide!=="below";          // horizontal: bars rise above the line, or hang below it
   const quarters=false;                           // layout fixed at thirds: time, line, info
   // horizontal: three freely placed boxes, each given as top and height in fractions of the face height
-  const rTime=[T.timeTop*H,(T.timeTop+T.timeH)*H],rLine=[T.lineTop*H,(T.lineTop+T.lineH)*H],rInfo=[T.infoTop*H,(T.infoTop+T.infoH)*H];
+  const fy=v=>gauge?cy-rad+v*2*rad:v*H;            // gauge: fractions of the ring's circle, so a rectangular screen keeps its proportions
+  const rTime=[fy(T.timeTop),fy(T.timeTop+T.timeH)],rLine=[T.lineTop*H,(T.lineTop+T.lineH)*H],rInfo=[fy(T.infoTop),fy(T.infoTop+T.infoH)];
   const tickRoom=(T.hourLabels?0.06:0.025)*H,edgeRoom=0.015*H; // ticks/labels sit on the side away from the bars
   const bandTop=rLine[0]+(up?edgeRoom:tickRoom),bandBot=rLine[1]-(up?tickRoom:edgeRoom);
   if(horiz)dbg.push({r:[0,rTime[0],W,rTime[1]-rTime[0]],c:"#00E5FF",l:"time"},{r:[0,rLine[0],W,rLine[1]-rLine[0]],c:"#FFD60A",l:"timeline"},
@@ -345,13 +355,14 @@ function draw(){
   const hAlign=T.hAlign||"center";
   // half the bezel's width over a vertical span: the narrowest point of the span decides
   const safeHalf=(y0,y1)=>roundish?Math.sqrt(Math.max(0,radB*radB-Math.max(Math.abs(y0-cy),Math.abs(y1-cy))**2)):W/2-10*s;
-  const IB=(()=>{const pad=12*s,bw=T.infoW*W;
+  const IB=(()=>{const pad=12*s,bw=T.infoW*(gauge?2*rad:W);
     const lim=roundish?Math.sqrt(Math.max(0,radB*radB-(bw/2+8*s)**2)):H/2; // keep the box's corners inside a round bezel
     const by=Math.max(rInfo[0],cy-lim),bh2=Math.max(0,Math.min(rInfo[1],cy+lim)-by);
     return{pad,bw,by,bh2,bx:cx-bw/2}})();
   let alignX=null;
   if(hAlign!=="center"){
-    const spans=horiz?[[rTime[0],rTime[1]]]:[];if(T.info)spans.push([IB.by,IB.by+IB.bh2]);if(!spans.length)spans.push([cy,cy]);
+    const spans=horiz&&!gauge?[[rTime[0],rTime[1]]]:[]; // gauge: the info box alone sets the edge, as in vertical
+    if(T.info)spans.push([IB.by,IB.by+IB.bh2]);if(!spans.length)spans.push([cy,cy]);
     const half=Math.min(...spans.map(([y0,y1])=>safeHalf(y0,y1)))-10*s;  // the tighter of the two decides
     alignX=hAlign==="left"?cx-half+IB.pad:cx+half-IB.pad;                // shared text edge
     const room=safeHalf(IB.by,IB.by+IB.bh2)-10*s;                          // the box's own room at its height
@@ -468,19 +479,19 @@ function draw(){
   }
   }else{
     // ---- radial: the day around the edge on a 12 h (or 24 h) dial; events at fixed positions, a hand points at now ----
-    const A=t=>-Math.PI/2+t/dialMin*2*Math.PI;                  // 12 (or 0) at the top, clockwise
+    const A=gauge?t=>Math.PI*(0.75+1.5*(t-t0)/(t1-t0)):t=>-Math.PI/2+t/dialMin*2*Math.PI; // gauge: from 7:30; dial: 12 (or 0) at the top; clockwise
     const pt=(r,t)=>[cx+r*Math.cos(A(t)),cy+r*Math.sin(A(t))];
     dbg.push({r:[cx-rIn,cy-rIn,2*rIn,2*rIn],c:"#FF3DF0",l:"content"});
     // track: from the window start to now in the past color, the rest of the turn ahead
-    ctx.lineCap="butt";ctx.lineWidth=(aod?1:T.axisW)*s;
+    ctx.lineCap=gauge?"round":"butt";ctx.lineWidth=(aod?1:T.axisW)*s;
     const arcT=(ta,tb,c)=>{if(tb<=ta)return;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(cx,cy,rT,A(ta),A(tb));ctx.stroke()};
-    arcT(t0,now,C(aod?"#5A5A5A":S.color.past));arcT(now,t1,C(aod?"#5A5A5A":S.color.axis));
+    arcT(t0,hand,C(aod?"#5A5A5A":S.color.past));arcT(hand,t1,C(aod?"#5A5A5A":S.color.axis));
     // hour ticks and labels inside the track; a label under the hand is left out
     if((T.hourTicks||T.hourLabels)&&!aod){
-      for(let hr=Math.ceil(t0/60);hr*60<t1;hr++){
+      for(let hr=Math.ceil(t0/60);gauge?hr*60<=t1:hr*60<t1;hr++){
         const t=hr*60,past=t<now,major=((hr%3)+3)%3===0;
         if(T.hourTicks){ctx.strokeStyle=C(past?S.color.past:"#7A7A7A");ctx.lineWidth=1.5*s;line2(pt(rT-2*s,t),pt(rT-(major?9:5)*s,t))}
-        if(T.hourLabels&&major&&Math.abs(t-now)>dialMin/30){const q=pt(rT-19*s,t);ctx.fillStyle=C(past?"#555555":"#8A8A8A");ctx.font=`${Math.round(12*s)}px "Ubuntu Mono", monospace`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(pad2(((hr%24)+24)%24),q[0],q[1])}
+        if(T.hourLabels&&major&&Math.abs(A(t)-A(hand))>Math.PI/15){const q=pt(rT-19*s,t);ctx.fillStyle=C(past?"#555555":"#8A8A8A");ctx.font=`${Math.round(12*s)}px "Ubuntu Mono", monospace`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(pad2(((hr%24)+24)%24),q[0],q[1])}
       }
     }
     // events: annular sectors from start to end, between the track (plus gap) and the bezel; rounded corners
@@ -497,21 +508,21 @@ function draw(){
       if(aod&&past)continue;
       const base=C(eventColor(e)),pc=C(S.color.past);
       const a0=A(Math.max(e.s,t0));let a1=A(Math.min(e.e2,t1));a1=Math.max(a1,a0+T.minThick*s/rmid);
-      const r0=band0+e.lane*T.laneStep*s,rc=Math.max(0,Math.min(T.radius*s,(rO-r0)/2,(a1-a0)*r0/2));
+      const r0=Math.min(band0+e.lane*T.laneStep*s,rO-4*s),rc=Math.max(0,Math.min(T.radius*s,(rO-r0)/2,(a1-a0)*r0/2));
       if(aod){sector(r0,rO,a0,a1,0);ctx.strokeStyle=base;ctx.globalAlpha=.8;ctx.lineWidth=1;ctx.stroke();ctx.globalAlpha=1;continue}
       const k=1.5*s;fillSector(r0-k,rO+k,a0-k/r0,a1+k/r0,rc+k,"#000"); // black keyline keeps neighbours separable
       if(cur){ // elapsed part dimmed, the rest bright
         fillSector(r0,rO,a0,a1,rc,C(dimHex(eventColor(e),S.color.elapsedDim)));
-        ctx.save();ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,rad*2,A(now),a1+0.05);ctx.closePath();ctx.clip();
+        ctx.save();ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,rad*2,A(hand),Math.max(a1,A(hand))+0.05);ctx.closePath();ctx.clip();
         fillSector(r0,rO,a0,a1,rc,base);ctx.restore();
       }else fillSector(r0,rO,a0,a1,rc,past?pc:base);
     }
     // hand: from just outside the content circle to the track, ending in the now dot; color of the event in progress, gray when free
-    const nc=C(live.length?eventColor(live[0]):S.color.now),hIn=pt(rT-23*s,now),hOut=pt(rT,now);
+    const nc=C(live.length?eventColor(live[0]):S.color.now),hIn=pt(rT-23*s,hand),hOut=pt(rT,hand);
     ctx.lineCap="round";
     if(!aod){ctx.strokeStyle="#000";ctx.lineWidth=7*s;line2(hIn,hOut)}
     ctx.strokeStyle=nc;ctx.lineWidth=aod?1.2:4*s;line2(hIn,hOut);
-    const q=pt(rT,now),nr=T.nowR*s;
+    const q=pt(rT,hand),nr=T.nowR*s;
     ctx.beginPath();ctx.arc(q[0],q[1],nr+1.5*s,0,Math.PI*2);ctx.fillStyle="#000";ctx.fill();
     ctx.beginPath();ctx.arc(q[0],q[1],nr,0,Math.PI*2);if(aod){ctx.strokeStyle=nc;ctx.lineWidth=1.2;ctx.stroke()}else{ctx.fillStyle=nc;ctx.fill()}
   }
@@ -723,6 +734,8 @@ function syncControls(){
   document.querySelectorAll("[data-show3]").forEach(el=>el.hidden=el.dataset.show3!==S.face.align);
   document.querySelectorAll("[data-honly]").forEach(el=>el.hidden=S.layout!=="horizontal");
   document.querySelectorAll("[data-ronly]").forEach(el=>el.hidden=S.layout!=="radial");
+  document.querySelectorAll("[data-gonly]").forEach(el=>el.hidden=S.layout!=="gauge");
+  document.querySelectorAll("[data-gfixed]").forEach(el=>el.hidden=S.layout!=="gauge"||S.tl.gauge!=="fixed");
   document.querySelectorAll("[data-ramp]").forEach(el=>el.hidden=S.tl.infoDimMode!=="ramp");
   document.querySelectorAll("[data-vonly]").forEach(el=>{el.hidden=S.layout==="horizontal"||(!!el.dataset.show3&&el.dataset.show3!==S.face.align)});
   const d=DEVICES[S.device];
@@ -743,6 +756,7 @@ document.querySelectorAll("[data-k]").forEach(el=>{
     if(k==="layout")applyFixed();
     if(/^tl\.p(Time|Line|Info|Gap)$/.test(k))normalizeShares(k.slice(3));
     if(k==="tl.startH"&&S.tl.endH<=v)S.tl.endH=Math.min(24,v+1);
+    if(k==="tl.endH"&&S.tl.startH>=v)S.tl.startH=Math.max(0,v-1);
     syncControls();save();
     if(k.startsWith("face.timeFont")||k.startsWith("face.timeWeight"))loadFont().then(draw);else draw();
   });

@@ -1,0 +1,14 @@
+# The development build: the face with the simulator's example day, to wear and to look at before a
+# calendar is set up. Its own application, sideloaded and never published. Last, as an edition's jungle:
+#
+#   monkeyc -f "monkey.jungle;dev.jungle" ...
+
+project.manifest = manifest-dev.xml
+
+# The example day, which no store edition has on its path.
+base.sourcePath = $(base.sourcePath);demo;premium/source
+
+# Premium's code, with (:dev) in place of (:store).
+base.excludeAnnotations = $(base.excludeAnnotations);lite;store
+
+base.resourcePath = $(base.resourcePath);dev/resources-base;dev/resources-stamp

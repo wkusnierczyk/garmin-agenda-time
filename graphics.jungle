@@ -1,0 +1,9 @@
+# A capture build: the face on a frozen moment with the example day, for make graphics. Between
+# monkey.jungle and the edition's jungle, which stays last:
+#
+#   monkeyc -f "monkey.jungle;graphics.jungle;lite.jungle" ...
+#
+# capture/Now.mc stands in for what source/Now.mc marks (:live). Only for captures: a build with one
+# and not the other does not compile.
+base.sourcePath = $(base.sourcePath);capture;demo
+base.excludeAnnotations = $(base.excludeAnnotations);live
