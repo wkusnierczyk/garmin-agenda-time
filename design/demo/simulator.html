@@ -1,0 +1,809 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Agenda Time Simulator</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Ubuntu:wght@300;400;500;700&family=Ubuntu+Mono:wght@400;700&family=JetBrains+Mono:wght@300;400;700&family=IBM+Plex+Mono:wght@300;400;600&display=swap">
+<style>
+/* Layout: instrument bench. Sticky watch + scrubber on the left, grouped controls on the right; stacks on phones. */
+:root{
+  --bg:#E6E9ED; --panel:#F4F5F7; --ink:#1A1F26; --muted:#5B6470; --line:#CBD1D9; --accent:#0E7A88; --accent-ink:#FFFFFF; --danger:#B3261E;
+  --f-ui:"Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-data:"Ubuntu Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --bezel:#2A2F36; --bezel-hi:#4A515B;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111417; --panel:#191D22; --ink:#E3E7EC; --muted:#8C96A2; --line:#2B323B; --accent:#49BFCD; --accent-ink:#071114; --danger:#F2675D;
+  --bezel:#2E343C; --bezel-hi:#59616C; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111417; --panel:#191D22; --ink:#E3E7EC; --muted:#8C96A2; --line:#2B323B; --accent:#49BFCD; --accent-ink:#071114; --danger:#F2675D;
+  --bezel:#2E343C; --bezel-hi:#59616C; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.45}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:18px}
+h1{font-size:1.45rem;font-weight:700;letter-spacing:-.01em;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:65ch}
+.grid{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+/* stage */
+.stage{display:flex;flex-direction:column;gap:14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:880px){.stage{position:static}}
+.watch{position:relative;align-self:center;width:min(100%,380px);padding:18px;border-radius:50%;
+  background:radial-gradient(circle at 30% 25%, var(--bezel-hi), var(--bezel) 60%);box-shadow:0 10px 30px rgba(0,0,0,.25), inset 0 0 0 2px rgba(255,255,255,.06)}
+.watch.rect{border-radius:26%}
+.watch canvas{display:block;width:100%;height:auto;max-width:100%;border-radius:50%;background:#000}
+.watch.rect canvas{border-radius:16%}
+.watch canvas{touch-action:none}
+.readout{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;font-family:var(--f-data);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink);font-weight:700}
+.readout .warn b{color:var(--danger)}
+.scrub{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.scrub .clock{font-family:var(--f-data);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;min-width:5ch;text-align:center}
+.scrub .row2{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.actual{display:flex;gap:14px;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+.actual canvas{background:#000;border-radius:50%;flex:none}
+.actual.rect canvas{border-radius:16%}
+.actual p{margin:0;max-width:30ch}
+
+/* controls */
+.panel{display:flex;flex-direction:column;gap:14px;min-width:0}
+.group{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.group h2{margin:0 0 10px;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 24px}
+.f{display:grid;grid-template-columns:8.5rem minmax(0,1fr) 3.4rem;gap:8px;align-items:center;min-height:30px}
+.f > span:first-child{color:var(--ink)}
+.f output{font-family:var(--f-data);font-size:13px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.f.wide{grid-template-columns:8.5rem minmax(0,1fr)}
+.hint{color:var(--muted);font-size:12.5px;margin:8px 0 0;max-width:70ch}
+select,input[type=number],input[type=time],input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-width:0;width:100%}
+input[type=time],input[type=number]{font-family:var(--f-data);font-size:14px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 11px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px 14px}
+.sw{display:flex;align-items:center;gap:6px}
+
+/* events table */
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:820px}
+th{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+td{padding:4px 6px;border-bottom:1px solid var(--line)}
+td.dur{font-family:var(--f-data);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+td .chip{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle}
+.del{color:var(--danger);padding:3px 8px}
+.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:6px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+textarea{width:100%;min-height:120px;font-family:var(--f-data);font-size:12.5px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Agenda Time Simulator</h1>
+    <p>The time beside the day as a line of events. Scrub the clock, edit the events, switch layouts.</p>
+  </header>
+
+  <div class="grid">
+    <div class="stage">
+      <div class="watch" id="watch"><canvas id="cv" width="454" height="454" aria-label="Simulated watch face"></canvas></div>
+      <div class="readout" id="readout"></div>
+      <div class="scrub">
+        <button id="play" aria-label="Play simulated time">▶</button>
+        <input type="range" id="t" min="0" max="1439" step="1" aria-label="Simulated time of day">
+        <div class="clock" id="clock">--:--</div>
+        <div class="row2">
+          <label class="sw">Speed
+            <select id="speed" aria-label="Playback speed">
+              <option value="1">1 min/s</option><option value="5">5 min/s</option>
+              <option value="15">15 min/s</option><option value="60">1 h/s</option>
+            </select></label>
+          <button id="live">Now (real time)</button>
+        </div>
+      </div>
+      <div class="actual" id="actualWrap">
+        <canvas id="mini" aria-label="Approximate real-size preview"></canvas>
+        <p>Approximate wrist size, for judging glanceability. Assumes a standard 96&nbsp;dpi CSS pixel, so it varies by screen.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <section class="group">
+        <h2>Device and layout</h2>
+        <div class="cols">
+          <label class="f wide"><span>Display</span><select id="device" data-k="device"></select></label>
+          <label class="f wide"><span>Layout</span><select id="layout" data-k="layout">
+            <option value="horizontal">Horizontal: day left to right</option><option value="vertical">Vertical: day bottom to top</option><option value="radial">Radial: day around the edge</option></select></label>
+          <label class="f wide"><span>Always-on preview</span><span><input type="checkbox" id="aod" data-k="display.aod"></span></label>
+        </div>
+        <p class="hint" id="devHint"></p>
+      </section>
+
+      <section class="group">
+        <h2>Time</h2>
+        <div class="cols">
+          <label class="f wide"><span>24-hour</span><span><input type="checkbox" id="h24" data-k="face.h24"></span></label>
+          <label class="f wide"><span>Zero-pad hour</span><span><input type="checkbox" id="pad" data-k="face.pad"></span></label>
+          <label class="f wide"><span>Hours color</span><span class="sw"><input type="color" id="timeColor" data-k="face.timeColor"></span></label>
+          <label class="f wide"><span>Minutes color</span><span class="sw"><select id="minColor" data-k="face.minColor">
+            <option value="event">Current event, gray when free</option><option value="gray">Gray</option><option value="custom">Custom</option></select>
+            <input type="color" id="minCustom" data-k="face.minCustom" aria-label="Custom minutes color"></span></label>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2>Timeline</h2>
+        <div class="cols">
+          <label class="f wide" data-ronly="1"><span>Dial</span><select id="dial" data-k="tl.dial">
+            <option value="12">12 hours</option><option value="24">24 hours</option></select></label>
+          <label class="f wide"><span>Hour marks</span><span class="sw"><input type="checkbox" id="hourTicks" data-k="tl.hourTicks"> ticks <input type="checkbox" id="hourLabels" data-k="tl.hourLabels"> labels every 3&nbsp;h</span></label>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2>Event info</h2>
+        <div class="cols">
+          <label class="f wide"><span>Shows</span><select id="infoContent" data-k="tl.infoContent">
+            <option value="desc">Title and description</option><option value="title">Title only</option></select></label>
+          <label class="f wide"><span>Event in progress</span><span class="sw"><input type="checkbox" id="curFilled"> filled box, text cut out</span></label>
+          <label class="f wide"><span>Upcoming event</span><span class="sw"><input type="checkbox" id="upInd"> fast-forward symbol</span></label>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2>Colors</h2>
+        <div class="cols">
+          <label class="f wide"><span>Event colors</span><select id="colorBy" data-k="color.by">
+            <option value="type">By type</option><option value="prio">By importance</option><option value="single">Uniform</option></select></label>
+          <label class="f wide"><span>Past events</span><span class="sw"><input type="color" id="pastColor" data-k="color.past"> <input type="color" id="axisColor" data-k="color.axis" aria-label="Line color"> line <input type="color" id="nowColor" data-k="color.now" aria-label="Gray when free"> free</span></label>
+        </div>
+        <div class="swatches" id="swatches" style="margin-top:10px"></div>
+      </section>
+
+      <section class="group">
+        <h2>Events <span class="tag">Example day</span></h2>
+        <div class="tbl"><table>
+          <thead><tr><th>Title</th><th>Description</th><th>Start</th><th>End</th><th>Length</th><th>Type</th><th>Importance</th><th></th></tr></thead>
+          <tbody id="evBody"></tbody>
+        </table></div>
+        <div class="bar">
+          <button id="addEv">Add event</button>
+          <button id="resetEv">Restore example day</button>
+          <button id="resetAll">Reset all settings</button>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2>Export</h2>
+        <p class="hint" style="margin-top:0">The current design as JSON, to carry into the Monkey C build or back into this chat.</p>
+        <textarea id="json" readonly aria-label="Design JSON"></textarea>
+        <div class="bar"><button class="primary" id="copy">Copy JSON</button><button id="import">Load JSON from box</button><span id="copyMsg" class="hint" style="margin:0;align-self:center"></span></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEVICES={
+  r454:{label:"Round 454 px, AMOLED",hint:"e.g. fēnix 8, Forerunner 965",W:454,H:454,round:true,amoled:true,mmW:35.6,mmH:35.6},
+  r416:{label:"Round 416 px, AMOLED",hint:"e.g. Forerunner 265",W:416,H:416,round:true,amoled:true,mmW:33,mmH:33},
+  r280:{label:"Round 280 px, MIP 64-color",hint:"e.g. fēnix 7X. Colors snap to the 64-color MIP palette.",W:280,H:280,round:true,amoled:false,mmW:35.6,mmH:35.6},
+  r260:{label:"Round 260 px, MIP 64-color",hint:"e.g. fēnix 7. Colors snap to the 64-color MIP palette.",W:260,H:260,round:true,amoled:false,mmW:33,mmH:33},
+  q448:{label:"Rectangle 448×486, AMOLED",hint:"e.g. Venu X1",W:448,H:486,round:false,amoled:true,mmW:34.4,mmH:37.4}
+};
+const EXAMPLE=[
+  {title:"Run",desc:"Easy 6 km loop",start:"07:15",end:"07:50",type:"sport",prio:"normal"},
+  {title:"Standup",desc:"Team sync, blockers first",start:"09:00",end:"09:15",type:"meeting",prio:"normal"},
+  {title:"Architecture review",desc:"Event pipeline redesign, room 3.12",start:"09:30",end:"11:30",type:"focus",prio:"high"},
+  {title:"Lunch",desc:"",start:"12:00",end:"12:50",type:"personal",prio:"low"},
+  {title:"1:1",desc:"Career plan and Q4 goals",start:"13:00",end:"13:30",type:"meeting",prio:"normal"},
+  {title:"Vendor call",desc:"Contract renewal, pricing tiers. Bring usage numbers.",start:"13:15",end:"14:00",type:"meeting",prio:"high"},
+  {title:"Hiring panel",desc:"Staff engineer, system design round",start:"14:30",end:"16:00",type:"meeting",prio:"high"},
+  {title:"Train home",desc:"S-Bahn, platform 7",start:"16:40",end:"17:20",type:"travel",prio:"normal"},
+  {title:"Gym",desc:"Upper body and battle ropes",start:"18:00",end:"19:00",type:"sport",prio:"normal"},
+  {title:"Dinner",desc:"Family dinner",start:"19:30",end:"21:00",type:"personal",prio:"low"}
+];
+const DEFAULTS={
+  units:"pct",
+  device:"r454",
+  layout:"vertical",
+  display:{aod:false,outlines:false},
+  sim:{minutes:13*60+20,speed:5},
+  face:{timeFont:"Ubuntu",timeWeight:"700",timeLayout:"linear",align:"right",centerGap:1.75,pad:true,cells:true,h24:true,timeSize:1,timeColor:"#FFFFFF",minColor:"event"},
+  tl:{windowMode:"fixed",startH:7,endH:22,pastH:2,aheadH:8,axisX:0.56,marginY:0.13,axisW:0.44,dotR:1,hourTicks:true,hourLabels:false,vDir:"up",nowR:1.3,eventDots:false,barSide:"above",hOrder:"time-line-info",hAlign:"center",timeTop:0.06,timeH:0.16,lineTop:0.25,lineH:0.28,infoTop:0.53,infoH:0.3,infoLS:1.3,infoTF:5.7,info:true,infoDimMode:"none",infoCurStyle:"filled",infoIndicator:"triangle",infoUpInd:"ff",infoContent:"desc",infoDim:0.35,infoHorizon:120,infoW:0.6,
+      thickMode:"proportional",anchor:"center",thickPerHour:1.55,minThick:0.66,maxThick:4.4,lineLen:28.6,gap:1.55,laneStep:3.1,radius:0.44,fitBezel:true,labels:"off"},
+  color:{by:"type",past:"#4A4A4A",axis:"#D0D0D0",now:"#9A9A9A",current:"progress",elapsedDim:0.4,single:"#3FC1D9"},
+  cats:{meeting:{name:"Meeting",color:"#3D8BFF"},focus:{name:"Focus",color:"#FFB020"},personal:{name:"Personal",color:"#3DDC84"},sport:{name:"Sport",color:"#FF5A4E"},travel:{name:"Travel",color:"#B37BFF"}},
+  prio:{high:{name:"High",color:"#FF4D3D"},normal:{name:"Normal",color:"#3FC1D9"},low:{name:"Low",color:"#2E7480"}},
+  events:EXAMPLE
+};
+// Sizes are stored as % of the screen's shorter side (the diameter on round watches), so they hold at any
+// resolution. The drawing code works in px at a 454 px reference and multiplies by s = shorter side / 454.
+const PCT_TL=["axisW","dotR","nowR","thickPerHour","minThick","maxThick","lineLen","gap","laneStep","radius","infoTF"];
+const px454=tl=>{const o={...tl};for(const k of PCT_TL)o[k]=tl[k]*4.54;return o};
+function migrateUnits(o){ // saves and exports from before percentages held px at the 454 px reference
+  if(!o||o.units==="pct")return;
+  if(o.tl)for(const k of PCT_TL)if(typeof o.tl[k]==="number")o.tl[k]=+(o.tl[k]/4.54).toFixed(2);
+  if(o.face&&typeof o.face.centerGap==="number")o.face.centerGap=+(o.face.centerGap/4.54).toFixed(2);
+  o.units="pct";
+}
+// Recorded design (2026-10-15): Wacek's tuned horizontal layout, used as the defaults. Also in design/DESIGN.md.
+const RECORDED={"layout":"horizontal","face":{"timeFont":"Ubuntu","timeWeight":"700","timeLayout":"linear","align":"right","centerGap":4,"pad":true,"cells":true,"h24":true,"timeSize":1.14,"timeColor":"#ffffff","minColor":"event"},"tl":{"windowMode":"rolling","startH":7,"endH":22,"pastH":1.5,"aheadH":6.5,"axisX":0.555,"marginY":0.075,"axisW":0.7,"dotR":1.43,"hourTicks":true,"hourLabels":true,"nowR":1.32,"eventDots":false,"barSide":"above","hAlign":"left","timeTop":0.18,"timeH":0.15,"lineTop":0.35,"lineH":0.26,"infoTop":0.63,"infoH":0.25,"infoLS":1.3,"info":true,"infoDimMode":"ramp","infoCurStyle":"indicator","infoIndicator":"triangle","infoUpInd":"ff","infoContent":"desc","infoDim":0.2,"infoHorizon":30,"infoW":0.61,"thickMode":"scale","anchor":"center","thickPerHour":1.54,"minThick":0.55,"maxThick":4.41,"lineLen":44.05,"gap":1.54,"laneStep":3.08,"radius":1.32,"fitBezel":true,"labels":"off"},"color":{"by":"type","past":"#4A4A4A","axis":"#D0D0D0","now":"#9A9A9A","current":"progress","elapsedDim":0.4}};
+merge(DEFAULTS,JSON.parse(JSON.stringify(RECORDED)));
+// Settings shared by both layouts but tuned per layout. Each layout keeps its own values; switching layouts swaps them.
+// Horizontal: recorded 2026-10-15 (first recording). Vertical: recorded 2026-10-15 (second recording).
+// Fixed design (cleanup 2026-10-15): not user settings. Per-layout values from the two recordings.
+const FIXED_FACE={timeFont:"Ubuntu",timeWeight:"700",timeLayout:"linear",cells:true,align:"right",centerGap:4,timeSize:1}; // vertical: widest time fills info text edge to line margin exactly
+const FIXED_TL={windowMode:"rolling",axisW:0.7,eventDots:false,nowR:1.3,thickMode:"scale",anchor:"center",minThick:0.5,maxThick:4.41,thickPerHour:1.54,
+  lineLen:44.05,gap:2,laneStep:4,radius:1.3,fitBezel:true,infoLS:1.3,infoIndicator:"triangle",infoDimMode:"ramp",infoDim:0.2,infoHorizon:30,
+  labels:"off",info:true,hAlign:"left",barSide:"above",vDir:"up",axisX:0.555};
+const FIXED_LAYOUT={
+  horizontal:{pastH:1.5,aheadH:6.5,marginY:0.075,timeTop:0.18,timeH:0.15,lineTop:0.35,lineH:0.26,infoTop:0.63,infoH:0.25,infoW:0.61},
+  vertical:{pastH:1,aheadH:6.5,marginY:0.10,infoTop:0.63,infoH:0.21,infoW:0.53},
+  radial:{pastH:1,aheadH:11,marginY:0.075,timeTop:0.26,timeH:0.14,lineTop:0,lineH:0,infoTop:0.45,infoH:0.24,infoW:0.45}};
+const FIXED_COLOR={current:"progress",elapsedDim:0.4};
+DEFAULTS.face.minCustom="#3FC1D9";DEFAULTS.tl.dial="12";DEFAULTS.tl.infoCurStyle="indicator";
+function applyFixed(){Object.assign(S.face,FIXED_FACE);Object.assign(S.tl,FIXED_TL,FIXED_LAYOUT[S.layout]||{});Object.assign(S.color,FIXED_COLOR);S.display.outlines=false}
+const PER_KEYS=["tl.pastH","tl.aheadH","tl.infoTop","tl.infoH","tl.infoW","tl.infoLS","tl.hAlign"];
+DEFAULTS.per={
+  horizontal:{"tl.pastH":1.5,"tl.aheadH":6.5,"tl.infoTop":0.63,"tl.infoH":0.25,"tl.infoW":0.61,"tl.infoLS":1.3,"tl.hAlign":"left"},
+  vertical:{"tl.pastH":1,"tl.aheadH":6.5,"tl.infoTop":0.63,"tl.infoH":0.21,"tl.infoW":0.53,"tl.infoLS":1.3,"tl.hAlign":"left"}
+};
+const KEY="dayline-sim-v1";
+let drag=null; // active drag on the face (band edge or timeline)
+const clone=o=>JSON.parse(JSON.stringify(o));
+function merge(base,over){if(!over||typeof over!=="object")return base;for(const k in over){if(Array.isArray(over[k]))base[k]=over[k];else if(over[k]&&typeof over[k]==="object"&&base[k]&&typeof base[k]==="object")merge(base[k],over[k]);else if(k in base)base[k]=over[k];}return base}
+let S=clone(DEFAULTS);
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);
+  // saves from before the HHMM layout: keep everything else, switch the time to the new default look
+  if(o.face&&!("align" in o.face)){delete o.face.timeFont;delete o.face.timeLayout}
+  // saves from before the colored now dot: drop the old white marker color
+  if(o.tl&&("nowMarker" in o.tl)&&o.color)delete o.color.now;
+  if(o.color&&o.color.now==="#FF3D9A")delete o.color.now;
+  if(o.tl&&o.tl.infoCurStyle==="outline")o.tl.infoCurStyle="indicator";
+  if(o.face&&String(o.face.timeWeight)==="300")o.face.timeWeight="400";
+  if(o.face&&o.face.minColor==="dim")o.face.minColor="gray";
+  if(o.face&&o.face.minColor==="hours"){o.face.minColor="custom";o.face.minCustom=o.face.timeColor||"#FFFFFF"}
+  if(o.tl&&o.tl.timeTop==null&&typeof o.tl.pTime==="number"){
+    const t=o.tl,ks=["pTime","pLine","pInfo","pGap"],v={pTime:t.pTime,pLine:t.pLine??0.3,pInfo:t.pInfo??0.45,pGap:t.pGap??0};
+    const sum=ks.reduce((a,k)=>a+v[k],0);for(const k of ks)v[k]/=sum;
+    const order=t.hOrder==="time-info-line"?["pTime","pInfo","pGap","pLine"]:["pTime","pLine","pInfo","pGap"];
+    let acc=0;const top={};for(const k of order){top[k]=acc;acc+=v[k]}
+    Object.assign(t,{timeH:v.pTime*0.63,timeTop:top.pTime+v.pTime*0.185,lineTop:top.pLine,lineH:v.pLine,infoTop:top.pInfo,infoH:v.pInfo});
+    for(const k of ["timeTop","timeH","lineTop","lineH","infoTop","infoH"])t[k]=+t[k].toFixed(3);
+  }
+  migrateUnits(o);S=merge(clone(DEFAULTS),o);
+  // saves from before descriptions: borrow the example description where the title matches
+  for(const e of S.events){if(e.desc==null){const x=EXAMPLE.find(z=>z.title===e.title);e.desc=x?x.desc:""}}}}catch(e){}
+applyFixed();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d",{willReadFrequently:true});
+const mini=$("mini"),mctx=mini.getContext("2d");
+const toMin=s=>{const[a,b]=String(s).split(":").map(Number);return (a||0)*60+(b||0)};
+const pad2=n=>String(n).padStart(2,"0");
+const fmt=m=>{m=((Math.round(m)%1440)+1440)%1440;return pad2(Math.floor(m/60))+":"+pad2(m%60)};
+const getP=(o,p)=>p.split(".").reduce((a,k)=>a&&a[k],o);
+const setP=(o,p,v)=>{const ks=p.split(".");let t=o;ks.slice(0,-1).forEach(k=>t=t[k]);t[ks.at(-1)]=v};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* MIP: 64 colors, each channel one of 00/55/AA/FF */
+function quant(hex){const n=parseInt(hex.slice(1),16);const q=c=>Math.round(c/85)*85;
+  const r=q(n>>16&255),g=q(n>>8&255),b=q(n&255);return "#"+[r,g,b].map(x=>x.toString(16).padStart(2,"0")).join("")}
+
+const dimHex=(hex,f)=>{const n=parseInt(hex.slice(1),16);return "#"+[n>>16&255,n>>8&255,n&255].map(c=>Math.round(c*f).toString(16).padStart(2,"0")).join("")};
+function rr(c,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
+
+function eventColor(e){
+  if(S.color.by==="prio")return (S.prio[e.prio]||S.prio.normal).color;
+  if(S.color.by==="single")return S.color.single;
+  return (S.cats[e.type]||Object.values(S.cats)[0]).color;
+}
+
+let lastLit=0;
+function draw(){
+  const d=DEVICES[S.device]||DEVICES.r454,W=d.W,H=d.H,s=Math.min(W,H)/454,R=2;
+  if(cv.width!==W*R||cv.height!==H*R){cv.width=W*R;cv.height=H*R}
+  const T=px454({...S.tl,...FIXED_TL,...(FIXED_LAYOUT[S.layout]||{})}),F={...S.face,...FIXED_FACE,centerGap:FIXED_FACE.centerGap*4.54},aod=S.display.aod,mip=!d.amoled;
+  const C=h=>mip?quant(h):h;
+  const now=S.sim.minutes;
+  const dbg=[]; // layout boxes for the outline overlay (simulation aid)
+  ctx.setTransform(R,0,0,R,0,0);
+  ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+  ctx.save();
+  const cx=W/2,cy=H/2,rad=Math.min(W,H)/2;
+  if(d.round){ctx.beginPath();ctx.arc(cx,cy,rad,0,Math.PI*2);ctx.clip()}
+  // burn-in shift in always-on: move everything a few px each minute
+  if(aod){const k=Math.floor(now)%4;ctx.translate([0,2,0,-2][k]*s,[0,0,2,0][k]*s)}
+
+  // ---- timeline, written along two axes: u runs with time, v runs across the line ----
+  const radial=S.layout==="radial";
+  const horiz=S.layout==="horizontal"||radial; // radial: time and info boxes are placed as in horizontal, inside the ring
+  // radial ring (px at 454, x s): track circle, event band outside it up to the bezel, content circle inside
+  const dialMin=radial&&String(S.tl.dial)==="24"?1440:720;
+  const rO=rad-8*s,rT=rO-32*s-T.gap*s,rIn=rT-27*s;
+  const radB=radial?rIn:rad,roundish=d.round||radial; // the circle the time and info box must fit in
+  let t0,t1;
+  if(T.windowMode==="rolling"){t0=now-T.pastH*60;t1=now+T.aheadH*60}else{t0=T.startH*60;t1=Math.max(T.endH*60,t0+60)}
+  if(radial){t0=now-T.pastH*60;t1=t0+dialMin} // one full turn of the dial, starting pastH behind the hand
+  const Lu=horiz?W:H;let uA=T.marginY*Lu, uB=(1-T.marginY)*Lu;
+  const up=horiz&&T.barSide!=="below";          // horizontal: bars rise above the line, or hang below it
+  const quarters=false;                           // layout fixed at thirds: time, line, info
+  // horizontal: three freely placed boxes, each given as top and height in fractions of the face height
+  const rTime=[T.timeTop*H,(T.timeTop+T.timeH)*H],rLine=[T.lineTop*H,(T.lineTop+T.lineH)*H],rInfo=[T.infoTop*H,(T.infoTop+T.infoH)*H];
+  const tickRoom=(T.hourLabels?0.06:0.025)*H,edgeRoom=0.015*H; // ticks/labels sit on the side away from the bars
+  const bandTop=rLine[0]+(up?edgeRoom:tickRoom),bandBot=rLine[1]-(up?tickRoom:edgeRoom);
+  if(horiz)dbg.push({r:[0,rTime[0],W,rTime[1]-rTime[0]],c:"#00E5FF",l:"time"},{r:[0,rLine[0],W,rLine[1]-rLine[0]],c:"#FFD60A",l:"timeline"},
+    {r:[0,bandTop,W,bandBot-bandTop],c:"#FFD60A",dash:1},{r:[0,rInfo[0],W,rInfo[1]-rInfo[0]],c:"#FF3DF0",l:"info"});
+  // ---- horizontal alignment: time and info box share one text edge (left/right), or both are centered ----
+  const hAlign=T.hAlign||"center";
+  // half the bezel's width over a vertical span: the narrowest point of the span decides
+  const safeHalf=(y0,y1)=>roundish?Math.sqrt(Math.max(0,radB*radB-Math.max(Math.abs(y0-cy),Math.abs(y1-cy))**2)):W/2-10*s;
+  const IB=(()=>{const pad=12*s,bw=T.infoW*W;
+    const lim=roundish?Math.sqrt(Math.max(0,radB*radB-(bw/2+8*s)**2)):H/2; // keep the box's corners inside a round bezel
+    const by=Math.max(rInfo[0],cy-lim),bh2=Math.max(0,Math.min(rInfo[1],cy+lim)-by);
+    return{pad,bw,by,bh2,bx:cx-bw/2}})();
+  let alignX=null;
+  if(hAlign!=="center"){
+    const spans=horiz?[[rTime[0],rTime[1]]]:[];if(T.info)spans.push([IB.by,IB.by+IB.bh2]);if(!spans.length)spans.push([cy,cy]);
+    const half=Math.min(...spans.map(([y0,y1])=>safeHalf(y0,y1)))-10*s;  // the tighter of the two decides
+    alignX=hAlign==="left"?cx-half+IB.pad:cx+half-IB.pad;                // shared text edge
+    const room=safeHalf(IB.by,IB.by+IB.bh2)-10*s;                          // the box's own room at its height
+    if(hAlign==="left"){IB.bx=alignX-IB.pad;IB.bw=cx+room-IB.bx} // stretch to the right margin
+    else{const r=alignX+IB.pad;IB.bx=Math.max(r-IB.bw,cx-room);IB.bw=r-IB.bx}
+  }
+  const a=horiz?(up?bandBot:bandTop):T.axisX*W;   // where the line sits across the screen
+  const bandRoom=horiz?bandBot-bandTop:Infinity;
+  // horizontal on a round screen: keep the line's ends inside the bezel (matters in the bottom third)
+  if(horiz&&d.round){const half=Math.sqrt(Math.max(0,rad*rad-(a-cy)**2))-14*s;uA=Math.max(uA,cx-half);uB=Math.min(uB,cx+half)}
+  if(!horiz&&T.info)uB=Math.min(uB,IB.by-0.035*H); // vertical: the timeline ends above the info box
+  if(!horiz)dbg.push({r:[a-12*s,uA,W-a+12*s,uB-uA],c:"#FFD60A",l:"timeline"});
+  const flipU=!horiz&&T.vDir==="up"; // vertical, earliest at the bottom: time runs up the screen
+  const U=t=>flipU?uB-(t-t0)/(t1-t0)*(uB-uA):uA+(t-t0)/(t1-t0)*(uB-uA);
+  // vertical: v grows to the right of the line; horizontal: v grows away from the line toward the bars
+  const P=(u,v)=>horiz?[u,up?a-v:a+v]:[a+v,u];
+  const Rc=(u0,v0,du,dv)=>horiz?[u0,up?a-v0-dv:a+v0,du,dv]:[a+v0,u0,dv,du];
+  const nowIn=now>=t0&&now<=t1, uNow=U(now);
+  const maxV=u=>{ // room for a bar at time-position u, measured from the line
+    if(!T.fitBezel)return Infinity;
+    let lim;
+    if(horiz){const ch=d.round?Math.sqrt(Math.max(0,rad*rad-(u-cx)**2)):H/2-10*s+9*s;lim=up?a-(cy-ch)-9*s:(cy+ch)-9*s-a}
+    else{lim=d.round?cx+Math.sqrt(Math.max(0,rad*rad-(u-cy)**2))-9*s-a:W-10*s-a}
+    return Math.min(lim,bandRoom);
+  };
+  const line2=(p,q)=>{ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke()};
+
+  // events: lanes, next, in progress
+  const evs=S.events.map((e,i)=>({...e,i,s:toMin(e.start),e2:toMin(e.end)})).filter(e=>e.e2>e.s).sort((a,b)=>a.s-b.s||b.e2-a.e2);
+  const ends=[];for(const e of evs){let k=ends.findIndex(x=>x<=e.s);if(k<0){k=ends.length;ends.push(e.e2)}else ends[k]=e.e2;e.lane=k}
+  const nextIdx=evs.findIndex(e=>e.s>now);
+  // event in progress: most important, then latest started
+  const rank={high:0,normal:1,low:2};
+  const live=evs.filter(e=>e.s<=now&&now<e.e2).sort((a,b)=>(rank[a.prio]??1)-(rank[b.prio]??1)||b.s-a.s);
+  if(!radial){
+  // line
+  const aw=(aod?1:T.axisW)*s;
+  ctx.lineCap="round";
+  const axFuture=C(aod?"#5A5A5A":S.color.axis),axPast=C(aod?"#5A5A5A":S.color.past); // always-on: the whole line in one gray, past included
+  const seg=(u0,u1,c)=>{if(u1<=u0)return;ctx.strokeStyle=c;ctx.lineWidth=aw;line2(P(u0,0),P(u1,0))};
+  const[pA,pB]=flipU?[uNow,uB]:[uA,uNow],[fA,fB]=flipU?[uA,uNow]:[uNow,uB];
+  if(nowIn){seg(pA,pB,axPast);seg(fA,fB,axFuture)}else if(now>t1)seg(uA,uB,axPast);else seg(uA,uB,axFuture);
+
+  // hour ticks / labels, on the side away from the bars
+  if((T.hourTicks||T.hourLabels)&&!aod){
+    for(let h=Math.ceil(t0/60);h<=Math.floor(t1/60);h++){
+      const u=U(h*60),past=h*60<now,major=((h%3)+3)%3===0;
+      if(T.hourTicks){ctx.strokeStyle=C(past?S.color.past:"#7A7A7A");ctx.lineWidth=1.5*s;line2(P(u,-(major?9:5)*s),P(u,-2*s))}
+      if(T.hourLabels&&major){const q=P(u,-(horiz?13:12)*s);ctx.fillStyle=C(past?"#555555":"#8A8A8A");ctx.font=`${Math.round(12*s)}px "Ubuntu Mono", monospace`;ctx.textAlign=horiz?"center":"right";ctx.textBaseline=horiz?(up?"top":"bottom"):"middle";ctx.fillText(pad2(((h%24)+24)%24),q[0],q[1])}
+    }
+  }
+
+  // events
+  const labelFont=`600 ${Math.round(13*s)}px Archivo, system-ui, sans-serif`;
+  const dotR=T.eventDots?T.dotR*s:0;
+  // one shared end for every bar: the least room the bezel leaves at either extreme a bar could occupy
+  const prop=T.thickMode==="proportional",mb=T.maxThick*s;
+  const uHi=prop?uA-(T.anchor==="center"?mb/2:flipU?mb:0):uA;
+  const uLo=prop?uB+(T.anchor==="center"?mb/2:flipU?0:mb):uB;
+  const vRight=Math.min(dotR+T.gap*s+T.lineLen*s,maxV(uHi),maxV(uLo));
+  const visible=evs.filter(e=>e.e2>t0&&e.s<t1);
+  const drawn=[];
+  for(const e of visible){
+    const past=e.e2<=now,cur=e.s<=now&&now<e.e2;
+    if(aod&&past)continue;
+    const base=C(eventColor(e)),pc=C(S.color.past);
+    const col=past?pc:base;
+    const uS=U(Math.max(e.s,t0)),uE=U(Math.min(e.e2,t1)),dur=e.e2-e.s;
+    let bt,bh;
+    // bt is the bar's top (smaller u); with time running up, a bar grows upward from its start
+    if(T.thickMode==="scale"){bh=Math.max(Math.abs(uE-uS),T.minThick*s);bt=flipU?uS-bh:uS}
+    else{bh=clamp(T.minThick+dur/60*T.thickPerHour,T.minThick,T.maxThick)*s;bt=T.anchor==="hang"?(flipU?uS-bh:uS):uS-bh/2}
+    const v0=dotR+T.gap*s+e.lane*T.laneStep*s;
+    const len=Math.max(4*s,vRight-v0);
+    const r=Math.min(T.radius*s,bh/2);
+    const box=Rc(bt,v0,bh,len);
+    if(aod){
+      ctx.strokeStyle=base;ctx.globalAlpha=.8;ctx.lineWidth=1;rr(ctx,box[0]+.5,box[1]+.5,Math.max(1,box[2]-1),Math.max(1,box[3]-1),r);ctx.stroke();ctx.globalAlpha=1;
+    }else{
+      // black keyline so overlapping bars stay separable
+      const kb=Rc(bt-1.5*s,v0-1.5*s,bh+3*s,len+3*s);
+      ctx.fillStyle="#000";rr(ctx,kb[0],kb[1],kb[2],kb[3],r+1.5*s);ctx.fill();
+      ctx.fillStyle=col;rr(ctx,box[0],box[1],box[2],box[3],r);ctx.fill();
+      if(cur&&S.color.current==="progress"){
+        ctx.save();rr(ctx,box[0],box[1],box[2],box[3],r);ctx.clip();ctx.fillStyle=C(dimHex(eventColor(e),S.color.elapsedDim)); // elapsed: same hue, dimmed
+        const el=T.thickMode==="scale"?(flipU?Rc(uNow,v0,Math.max(0,bt+bh-uNow),len):Rc(bt,v0,Math.max(0,uNow-bt),len)):Rc(bt,v0,bh,len*(now-e.s)/dur);
+        ctx.fillRect(el[0],el[1],el[2],el[3]);
+        ctx.restore();
+      }
+    }
+    drawn.push({e,past,cur,col,base,box,uS});
+  }
+  // optional event dots: neutral (line color ahead, past color behind); the bars carry the color
+  for(const g of drawn){
+    if(dotR<=0)continue;
+    const q=P(g.uS,0);
+    ctx.beginPath();ctx.arc(q[0],q[1],dotR,0,Math.PI*2);
+    if(aod){ctx.fillStyle="#000";ctx.fill();ctx.strokeStyle=C("#8A8A8A");ctx.lineWidth=1;ctx.stroke()}
+    else{ctx.fillStyle=C(g.past?S.color.past:S.color.axis);ctx.fill()}
+    if(g.cur&&S.color.current==="ring"&&!aod){ctx.beginPath();ctx.arc(q[0],q[1],dotR+3.5*s,0,Math.PI*2);ctx.strokeStyle=C(S.color.axis);ctx.lineWidth=1.5*s;ctx.stroke()}
+  }
+  // labels
+  if(T.labels!=="off"&&!horiz){
+    ctx.font=labelFont;ctx.textAlign="left";
+    for(const g of drawn){
+      const isNext=nextIdx>=0&&evs[nextIdx]===g.e;
+      if(T.labels==="next"&&!(g.cur||isNext))continue;
+      const fs=13*s,[x0,bt,len,bh]=g.box;
+      ctx.save();
+      if(bh>=fs+3*s){rr(ctx,x0,bt,len,bh,0);ctx.clip();ctx.fillStyle=aod?g.base:"#000";ctx.textBaseline="middle";ctx.fillText(g.e.title,x0+4*s,bt+Math.min(bh/2,fs*0.75))}
+      else{ctx.beginPath();ctx.rect(x0,bt-fs-4*s,len+20*s,fs+3*s);ctx.clip();ctx.fillStyle=aod?g.base:(g.past?"#6A6A6A":g.base);ctx.textBaseline="bottom";ctx.fillText(g.e.title,x0,bt-2*s)}
+      ctx.restore();
+    }
+  }
+  }else{
+    // ---- radial: the day around the edge on a 12 h (or 24 h) dial; events at fixed positions, a hand points at now ----
+    const A=t=>-Math.PI/2+t/dialMin*2*Math.PI;                  // 12 (or 0) at the top, clockwise
+    const pt=(r,t)=>[cx+r*Math.cos(A(t)),cy+r*Math.sin(A(t))];
+    dbg.push({r:[cx-rIn,cy-rIn,2*rIn,2*rIn],c:"#FF3DF0",l:"content"});
+    // track: from the window start to now in the past color, the rest of the turn ahead
+    ctx.lineCap="butt";ctx.lineWidth=(aod?1:T.axisW)*s;
+    const arcT=(ta,tb,c)=>{if(tb<=ta)return;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(cx,cy,rT,A(ta),A(tb));ctx.stroke()};
+    arcT(t0,now,C(aod?"#5A5A5A":S.color.past));arcT(now,t1,C(aod?"#5A5A5A":S.color.axis));
+    // hour ticks and labels inside the track; a label under the hand is left out
+    if((T.hourTicks||T.hourLabels)&&!aod){
+      for(let hr=Math.ceil(t0/60);hr*60<t1;hr++){
+        const t=hr*60,past=t<now,major=((hr%3)+3)%3===0;
+        if(T.hourTicks){ctx.strokeStyle=C(past?S.color.past:"#7A7A7A");ctx.lineWidth=1.5*s;line2(pt(rT-2*s,t),pt(rT-(major?9:5)*s,t))}
+        if(T.hourLabels&&major&&Math.abs(t-now)>dialMin/30){const q=pt(rT-19*s,t);ctx.fillStyle=C(past?"#555555":"#8A8A8A");ctx.font=`${Math.round(12*s)}px "Ubuntu Mono", monospace`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(pad2(((hr%24)+24)%24),q[0],q[1])}
+      }
+    }
+    // events: annular sectors from start to end, between the track (plus gap) and the bezel; rounded corners
+    const sector=(r0,r1,a0,a1,rc)=>{ // path shrunk by rc; fill + stroke 2*rc with round joins restores the full size
+      const ri=r0+rc,ro=Math.max(ri,r1-rc);let b0=a0+rc/ri,b1=a1-rc/ri,c0=a0+rc/ro,c1=a1-rc/ro;
+      if(b1<b0)b0=b1=(a0+a1)/2;if(c1<c0)c0=c1=(a0+a1)/2;
+      ctx.beginPath();ctx.arc(cx,cy,ro,c0,c1);ctx.arc(cx,cy,ri,b1,b0,true);ctx.closePath();
+    };
+    const fillSector=(r0,r1,a0,a1,rc,col)=>{sector(r0,r1,a0,a1,rc);ctx.fillStyle=col;ctx.fill();if(rc>0){ctx.strokeStyle=col;ctx.lineWidth=2*rc;ctx.lineJoin="round";ctx.stroke()}};
+    const band0=rT+T.gap*s,rmid=(band0+rO)/2;
+    for(const e of evs){
+      if(!(e.e2>t0&&e.s<t1))continue;
+      const past=e.e2<=now,cur=e.s<=now&&now<e.e2;
+      if(aod&&past)continue;
+      const base=C(eventColor(e)),pc=C(S.color.past);
+      const a0=A(Math.max(e.s,t0));let a1=A(Math.min(e.e2,t1));a1=Math.max(a1,a0+T.minThick*s/rmid);
+      const r0=band0+e.lane*T.laneStep*s,rc=Math.max(0,Math.min(T.radius*s,(rO-r0)/2,(a1-a0)*r0/2));
+      if(aod){sector(r0,rO,a0,a1,0);ctx.strokeStyle=base;ctx.globalAlpha=.8;ctx.lineWidth=1;ctx.stroke();ctx.globalAlpha=1;continue}
+      const k=1.5*s;fillSector(r0-k,rO+k,a0-k/r0,a1+k/r0,rc+k,"#000"); // black keyline keeps neighbours separable
+      if(cur){ // elapsed part dimmed, the rest bright
+        fillSector(r0,rO,a0,a1,rc,C(dimHex(eventColor(e),S.color.elapsedDim)));
+        ctx.save();ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,rad*2,A(now),a1+0.05);ctx.closePath();ctx.clip();
+        fillSector(r0,rO,a0,a1,rc,base);ctx.restore();
+      }else fillSector(r0,rO,a0,a1,rc,past?pc:base);
+    }
+    // hand: from just outside the content circle to the track, ending in the now dot; color of the event in progress, gray when free
+    const nc=C(live.length?eventColor(live[0]):S.color.now),hIn=pt(rT-23*s,now),hOut=pt(rT,now);
+    ctx.lineCap="round";
+    if(!aod){ctx.strokeStyle="#000";ctx.lineWidth=7*s;line2(hIn,hOut)}
+    ctx.strokeStyle=nc;ctx.lineWidth=aod?1.2:4*s;line2(hIn,hOut);
+    const q=pt(rT,now),nr=T.nowR*s;
+    ctx.beginPath();ctx.arc(q[0],q[1],nr+1.5*s,0,Math.PI*2);ctx.fillStyle="#000";ctx.fill();
+    ctx.beginPath();ctx.arc(q[0],q[1],nr,0,Math.PI*2);if(aod){ctx.strokeStyle=nc;ctx.lineWidth=1.2;ctx.stroke()}else{ctx.fillStyle=nc;ctx.fill()}
+  }
+  // info box drawing, shared by both layouts; G = {bx, bw, by, bh2, pad}
+  const drawInfo=G=>{
+    // text is sized so its lines exactly fill the box
+    const{bx,bw,by,bh2,pad}=G,ibx=bx+pad,ibw=bw-2*pad;
+    const tAl=hAlign==="right"?"right":"left",tx=tAl==="right"?ibx+ibw:ibx; // text edge follows the alignment
+    const titleOnly=T.infoContent==="title";
+    const tF=Math.max(6*s,(bh2-2*pad)/(T.infoLS*(1+(titleOnly?0:0.78)+0.78))),sF=tF*0.78;
+    const lh=[tF*T.infoLS,titleOnly?0:sF*T.infoLS,sF*T.infoLS];
+    dbg.push({r:[bx,by,bw,bh2],c:"#FF3DF0",l:"box"});
+    // lower third: the event in progress in the now-dot color, else the next one in its color dimmed
+    const isCur=live.length>0,show=isCur?live[0]:(nextIdx>=0?evs[nextIdx]:null);
+    if(show){
+      const base=eventColor(show);
+      // upcoming: full brightness, or linear fade from 100% at start time down to the dimmest level at the fade horizon and beyond
+      const upF=T.infoDimMode==="ramp"?1-(1-T.infoDim)*clamp((show.s-now)/T.infoHorizon,0,1):1;
+      const ic=C(isCur?base:dimHex(base,upF)); // same text colors awake and always-on
+      const ifam=`"${F.timeFont}", ${/Mono/.test(F.timeFont)?"ui-monospace, monospace":"system-ui, sans-serif"}`;
+      const fit=(t,max)=>{if(ctx.measureText(t).width<=max)return t;while(t.length>1&&ctx.measureText(t+"…").width>max)t=t.slice(0,-1);return t.trimEnd()+"…"};
+      const gap=isCur?show.e2-now:show.s-now,gh=Math.floor(gap/60),gm=Math.round(gap%60);
+      const rel=gh?`${gh} h${gm?" "+gm+" min":""}`:`${Math.max(1,gm)} min`;
+      // event times follow the face's 12/24-hour and zero-padding settings
+      const ft=t=>{const H_=Math.floor(t/60)%24,M_=t%60;return F.h24?(F.pad?pad2(H_):String(H_))+":"+pad2(M_):((H_+11)%12+1)+":"+pad2(M_)+(H_<12?" AM":" PM")};
+      const sub=isCur?`until ${ft(show.e2)} · ${rel} left`:`${ft(show.s)} · in ${rel}`;
+      // in progress: box filled in the now-dot color with black text, or (and always in always-on mode)
+      // an indicator left of the box on the title row, so every line of text keeps the same left edge
+      const filled=isCur&&T.infoCurStyle==="filled"&&!aod;
+      const y0=by+pad; // rows at a fixed line spacing, a multiple of each row's font size
+      const ry=i=>y0+lh.slice(0,i).reduce((a,b)=>a+b,0)+lh[i]/2;
+      for(let i=0;i<3;i++)if(lh[i])dbg.push({r:[ibx,ry(i)-lh[i]/2,ibw,lh[i]],c:"#B0B0B0",dash:1});
+      if(filled){ctx.fillStyle=C(base);rr(ctx,bx,by,bw,bh2,10*s);ctx.fill()}
+      // always-on mirrors the awake style: a filled box becomes a 1 px outline in the event color
+      else if(isCur&&aod&&T.infoCurStyle==="filled"){ctx.strokeStyle=C(base);ctx.lineWidth=1;rr(ctx,bx+.5,by+.5,bw-1,bh2-1,10*s);ctx.stroke()}
+      else if(isCur||T.infoUpInd==="ff"){
+        // just outside the box on the text's side; symbols always point right so play / fast-forward keep their meaning
+        const sz=tF*0.45,iw=isCur?(T.infoIndicator==="dot"?sz:sz*0.9):sz*1.1,iy=ry(0);
+        const x0=tAl==="right"?bx+bw+5*s:bx-5*s-iw; // left edge of the symbol
+        ctx.fillStyle=isCur?C(base):ic;ctx.beginPath();
+        // upcoming: fast-forward, two narrower triangles, in the info text color
+        if(!isCur){const tw=sz*0.55,th=sz*0.5;for(let k=0;k<2;k++){const l=x0+k*tw;ctx.moveTo(l+tw,iy);ctx.lineTo(l,iy-th);ctx.lineTo(l,iy+th);ctx.closePath()}}
+        else if(T.infoIndicator==="dot")ctx.arc(x0+sz/2,iy,sz/2,0,Math.PI*2);
+        else{ctx.moveTo(x0+iw,iy);ctx.lineTo(x0,iy-sz*0.55);ctx.lineTo(x0,iy+sz*0.55);ctx.closePath()}
+        ctx.fill();
+      }
+      ctx.textAlign=tAl;ctx.textBaseline="middle";ctx.fillStyle=filled?"#000":ic;
+      // (multi-line wrap helper, currently unused) last line ends in …; time line pinned to the bottom
+      const wrap=(t,max,n)=>{const out=[];let ln="";for(const w of String(t).split(/\s+/).filter(Boolean)){const x=ln?ln+" "+w:w;if(!ln||ctx.measureText(x).width<=max)ln=x;else{out.push(ln);ln=w}}if(ln)out.push(ln);const k=out.slice(0,n);if(out.length>n)k[n-1]+=" "+out.slice(n).join(" ");return k.map(l=>fit(l,max))};
+      // fixed three rows: title, description, time; each one line, cut with … when too long
+      ctx.font=`500 ${Math.round(tF)}px ${ifam}`;ctx.fillText(fit((show.title||"").trim()||"No event title",ibw),tx,ry(0));
+      if(T.infoContent!=="title"){ctx.font=`400 ${Math.round(sF)}px ${ifam}`;ctx.fillText(fit((show.desc||"").trim()||"No event description",ibw),tx,ry(1))}
+      ctx.font=`400 ${Math.round(sF)}px ${ifam}`;ctx.fillText(fit(sub,ibw),tx,ry(2));
+    }
+  };
+  if(T.info)drawInfo(IB);
+  // now: a dot on the line in the color of the event in progress, gray when free
+  if(nowIn&&!radial){
+    const nc=C(live.length?eventColor(live[0]):S.color.now),nr=T.nowR*s,q=P(uNow,0);
+    ctx.beginPath();ctx.arc(q[0],q[1],nr+1.5*s,0,Math.PI*2);ctx.fillStyle="#000";ctx.fill();
+    ctx.beginPath();ctx.arc(q[0],q[1],nr,0,Math.PI*2);
+    if(aod){ctx.strokeStyle=nc;ctx.lineWidth=1.2;ctx.stroke()}else{ctx.fillStyle=nc;ctx.fill()}
+  }
+
+  // time
+  const h=Math.floor(now/60)%24,m=Math.floor(now%60);
+  const hv=F.h24?h:(h+11)%12+1;
+  const hh=F.pad?pad2(hv):String(hv),mm=pad2(m);
+  const right=F.align==="right"&&!horiz;
+  const layout=horiz&&F.timeLayout==="stacked"?"linear":F.timeLayout;
+  // horizontal: time centered in its region; usable width follows the bezel at that height
+  const tyH=(rTime[0]+rTime[1])/2,hc=roundish?Math.sqrt(Math.max(0,radB*radB-(tyH-cy)**2))*0.75:0.4*W;
+  const vLeft=!horiz&&hAlign==="left"&&alignX!=null; // vertical: time starts at the info text edge
+  const xL=horiz?(hAlign==="left"?alignX:cx-hc):vLeft?alignX:0.045*W;
+  const xR=horiz?(hAlign==="right"?alignX:cx+hc):!vLeft&&right?cx-F.centerGap*s:a-0.075*W; // vertical: constant margin from the line; up to the timeline
+  const avail=xR-xL,cxL=(xL+xR)/2;let ty=horiz?tyH:cy;
+  // hours in the chosen weight, minutes one step thinner (bold > medium > regular > light)
+  const wH=aod?"300":"700",wM=aod?"300":"400"; // hours bold, minutes regular
+  const fam=`"${F.timeFont}", ${/Mono/.test(F.timeFont)?"ui-monospace, monospace":"system-ui, sans-serif"}`;
+  // hours: user color; minutes: by default the now-dot color (event in progress, or the free gray)
+  const tcol=C(aod?"#B0B0B0":F.timeColor);
+  const mcol=aod?tcol:F.minColor==="gray"?C(S.color.now):F.minColor==="custom"?C(F.minCustom):C(live.length?eventColor(live[0]):S.color.now);
+  ctx.textBaseline="middle";
+  const paint=(txt,x,y,c)=>{if(aod){ctx.strokeStyle=c;ctx.lineWidth=1.2;ctx.strokeText(txt,x,y)}else{ctx.fillStyle=c;ctx.fillText(txt,x,y)}};
+  let fsCur=100;
+  const setF=(w,m=1)=>{ctx.font=`${w} ${fsCur*m}px ${fam}`};
+  const isCell=ch=>/[0-9]/.test(ch);
+  // fixed digit cells are as wide as the widest digit in that segment's weight
+  const cwOf=w=>{setF(w);return Math.max(...[..."0123456789"].map(c=>ctx.measureText(c).width))};
+  // a segment: t text, w weight, c color, m size multiple, dy vertical offset and lead space before it (both in font sizes)
+  const segW=g=>{const lead=(g.lead||0)*fsCur;if(!F.cells||g.m){setF(g.w,g.m||1);return lead+ctx.measureText(g.t).width}
+    const cw=cwOf(g.w);return lead+[...g.t].reduce((a,ch)=>a+(isCell(ch)?cw:ctx.measureText(ch).width),0)};
+  const drawSeg=(g,x,y)=>{
+    x+=(g.lead||0)*fsCur;y+=(g.dy||0)*fsCur;
+    if(!F.cells||g.m){setF(g.w,g.m||1);ctx.textAlign="left";paint(g.t,x,y,g.c);return}
+    const cw=cwOf(g.w);ctx.textAlign="center";for(const ch of g.t){const w=isCell(ch)?cw:ctx.measureText(ch).width;paint(ch,x+w/2,y,g.c);x+=w}
+  };
+  // each line is placed by its actual width, never blank-padded: from the left edge, to the right edge, or centered.
+  // With fixed digit cells the width only changes when the hour gains or loses a digit, so the minutes stay put within the hour.
+  const lineW=segs=>segs.reduce((a,g)=>a+segW(g),0);
+  const tline=(segs,y)=>{const w=lineW(segs);let x=tMode==="left"?tAnchor:tMode==="right"?tAnchor-w:tAnchor-w/2;for(const g of segs){drawSeg(g,x,y);x+=segW(g)}};
+  // 12-hour: a small AM/PM after the minutes, raised to the top of the digits
+  const am=F.h24?[]:[{t:h<12?"AM":"PM",w:wM,c:mcol,m:0.34,dy:-0.23,lead:0.06}];
+  const amRef=F.h24?[]:[{t:"AM",w:wM,m:0.34,lead:0.06}];
+  // size from the widest possible line, so the digits don't change size during the day
+  const refLines=layout==="stacked"?[[{t:"88",w:wH}],[{t:"88",w:wM},...amRef]]
+    :[layout==="inline"?[{t:"88:",w:wH},{t:"88",w:wM},...amRef]:[{t:"88",w:wH},{t:"88",w:wM},...amRef]];
+  const refW=()=>Math.max(...refLines.map(lineW));
+  fsCur=100;
+  const capH=horiz?(rTime[1]-rTime[0])*0.95:layout==="stacked"?0.30*H:0.42*H;
+  const fs=Math.min(100*avail/refW(),capH)*(horiz?1:F.timeSize); // horizontal: the time box sets the size
+  fsCur=fs;
+  // vertical: right edge at a constant margin from the timeline (size still fitted between the info text edge and that margin)
+  const tMode=horiz?hAlign:vLeft?"right":(right?"right":"center");
+  const tAnchor=tMode==="left"?xL:tMode==="right"?xR:cxL;
+  if(!horiz){
+    // vertical: the time's vertical centre follows the now dot, held inside the bezel by its widest extent
+    const leftX=tMode==="right"?tAnchor-refW():tMode==="left"?tAnchor:tAnchor-refW()/2;
+    const half=layout==="stacked"?fs*0.8:fs*0.36;
+    const maxDy=d.round?Math.max(0,Math.sqrt(Math.max(0,rad*rad-(cx-leftX)**2))-half-4*s):H/2-half-10*s;
+    ty=clamp(clamp(uNow,uA,uB),cy-maxDy,cy+maxDy);
+    if(T.info)ty=Math.min(ty,IB.by-0.02*H-half); // never into the info box
+  }
+  {const th=layout==="stacked"?fs*1.9:fs,rw=refW(),x0=tMode==="left"?tAnchor:tMode==="right"?tAnchor-rw:tAnchor-rw/2;dbg.push({r:[x0,ty-th/2,rw,th],c:"#00E5FF",l:"digits"})}
+  const tLines=layout==="stacked"?[[{t:hh,w:wH,c:tcol}],[{t:mm,w:wM,c:mcol},...am]]
+    :[layout==="inline"?[{t:hh+":",w:wH,c:tcol},{t:mm,w:wM,c:mcol},...am]:[{t:hh,w:wH,c:tcol},{t:mm,w:wM,c:mcol},...am]];
+  const tYs=layout==="stacked"?[ty-fs*0.44,ty+fs*0.44]:[ty];
+  tLines.forEach((L,i)=>tline(L,tYs[i]));
+  ctx.restore();
+
+  // lit pixels (sampled)
+  const img=ctx.getImageData(0,0,cv.width,cv.height).data;let lit=0,tot=0;const cR=cx*R,cyR=cy*R,rR=rad*R;
+  for(let y=0;y<cv.height;y+=3)for(let x=0;x<cv.width;x+=3){if(d.round&&((x-cR)**2+(y-cyR)**2>rR*rR))continue;tot++;const i=(y*cv.width+x)*4;if(img[i]>12||img[i+1]>12||img[i+2]>12)lit++}
+  lastLit=tot?lit/tot*100:0;
+
+  // layout outlines: drawn after the lit-pixel count so they don't affect it
+  if((S.display.outlines||drag)&&dbg.length){
+    ctx.save();
+    if(d.round){ctx.beginPath();ctx.arc(cx,cy,rad,0,Math.PI*2);ctx.clip()}
+    ctx.lineWidth=1;ctx.font=`600 ${Math.round(10*s)}px system-ui, sans-serif`;ctx.textBaseline="top";ctx.textAlign="center";
+    for(const b of dbg){
+      ctx.strokeStyle=b.c;ctx.globalAlpha=b.dash?0.55:0.95;ctx.setLineDash(b.dash?[4,3]:[]);
+      ctx.strokeRect(b.r[0]+.5,b.r[1]+.5,Math.max(0,b.r[2]-1),Math.max(0,b.r[3]-1));
+      if(b.l){ctx.fillStyle=b.c;ctx.fillText(b.l,b.r[0]+b.r[2]/2,b.r[1]+2)}
+    }
+    ctx.restore();
+  }
+  // mini real-size
+  const px=1/0.2646, dpr=window.devicePixelRatio||1;
+  const mw=Math.round(d.mmW*px),mh=Math.round(d.mmH*px);
+  if(mini.width!==Math.round(mw*dpr)){mini.width=Math.round(mw*dpr);mini.height=Math.round(mh*dpr);mini.style.width=mw+"px";mini.style.height=mh+"px"}
+  mctx.imageSmoothingQuality="high";mctx.clearRect(0,0,mini.width,mini.height);mctx.drawImage(cv,0,0,mini.width,mini.height);
+
+  // readouts
+  $("clock").textContent=fmt(now);
+  $("t").value=Math.floor(now);
+  const cur=evs.filter(e=>e.s<=now&&now<e.e2),nx=nextIdx>=0?evs[nextIdx]:null;
+  const parts=[];
+  parts.push(`now <b>${cur.length?cur.map(e=>e.title).join(" + "):"free"}</b>`);
+  parts.push(`next <b>${nx?nx.title+" "+nx.start:"none"}</b>`);
+  const warn=aod&&d.amoled&&lastLit>10;
+  parts.push(`<span class="${warn?"warn":""}">lit <b>${lastLit.toFixed(1)}%</b>${aod&&d.amoled?" / 10% limit":""}</span>`);
+  $("readout").innerHTML=parts.join("");
+  $("json").value=JSON.stringify(exportObj(),null,2);
+}
+function exportObj(){const o=clone(S);delete o.sim;return o}
+
+/* ---- controls ---- */
+function initDevices(){
+  const sel=$("device");sel.innerHTML="";
+  for(const[k,d]of Object.entries(DEVICES)){const o=document.createElement("option");o.value=k;o.textContent=d.label;sel.appendChild(o)}
+}
+// keep the four horizontal shares at 100%: the moved slider wins, the others split the rest in their current ratio
+function normalizeShares(changed){
+  const t=S.tl,keys=["pTime","pLine","pInfo","pGap"],MIN={pTime:0.05,pLine:0.05,pInfo:0.05,pGap:0};
+  t[changed]=clamp(t[changed],MIN[changed],1-keys.filter(k=>k!==changed).reduce((a,k)=>a+MIN[k],0));
+  let free=keys.filter(k=>k!==changed),rest=1-t[changed];
+  for(let pass=0;pass<4;pass++){
+    const sum=free.reduce((a,k)=>a+t[k],0);
+    for(const k of free)t[k]=sum>0?t[k]/sum*rest:rest/free.length;
+    const low=free.filter(k=>t[k]<MIN[k]);
+    if(!low.length)break;
+    for(const k of low){t[k]=MIN[k];rest-=MIN[k]}
+    free=free.filter(k=>!low.includes(k));
+  }
+  for(const k of keys)t[k]=+t[k].toFixed(3);
+}
+function fmtOut(k,v){
+  if(k==="tl.startH"||k==="tl.endH")return pad2(v)+":00";
+  if(k==="tl.pastH"||k==="tl.aheadH")return v+" h";
+  if(k==="tl.infoHorizon")return v+" min";
+  if(/^tl\.(time|line|info)(Top|H)$/.test(k))return (v*100).toFixed(1)+"%";
+  if(k==="tl.infoLS")return "×"+(+v).toFixed(2);
+  if(/^tl\.p(Time|Line|Info|Gap)$/.test(k))return Math.round(v*100)+"%";
+  if(k==="tl.axisX"||k==="tl.marginY")return Math.round(v*100)+"%";
+  if(k==="face.timeSize"||k==="tl.infoDim"||k==="tl.infoW"||k==="color.elapsedDim")return Math.round(v*100)+"%";
+  if(k==="tl.thickPerHour")return (+v).toFixed(2)+"%/h";
+  if(PCT_TL.includes(k.slice(3))||k==="face.centerGap")return (+v).toFixed(2)+"%";
+  return String(v);
+}
+function syncControls(){
+  document.querySelectorAll("[data-k]").forEach(el=>{
+    const k=el.dataset.k,v=getP(S,k);
+    if(el.type==="checkbox")el.checked=!!v;else el.value=v;
+    const out=el.parentElement.querySelector("output");if(out)out.textContent=fmtOut(k,v);
+  });
+  document.querySelectorAll("[data-show]").forEach(el=>el.hidden=el.dataset.show!==S.tl.windowMode);
+  document.querySelectorAll("[data-show2]").forEach(el=>el.hidden=el.dataset.show2!==S.tl.thickMode);
+  document.querySelectorAll("[data-show3]").forEach(el=>el.hidden=el.dataset.show3!==S.face.align);
+  document.querySelectorAll("[data-honly]").forEach(el=>el.hidden=S.layout!=="horizontal");
+  document.querySelectorAll("[data-ronly]").forEach(el=>el.hidden=S.layout!=="radial");
+  document.querySelectorAll("[data-ramp]").forEach(el=>el.hidden=S.tl.infoDimMode!=="ramp");
+  document.querySelectorAll("[data-vonly]").forEach(el=>{el.hidden=S.layout==="horizontal"||(!!el.dataset.show3&&el.dataset.show3!==S.face.align)});
+  const d=DEVICES[S.device];
+  $("watch").classList.toggle("rect",!d.round);$("actualWrap").classList.toggle("rect",!d.round);
+  $("devHint").textContent=d.hint.replace(/([^.])$/,"$1.")+(d.amoled?" Always-on preview applies Garmin's AMOLED rules: at most 10% of pixels lit, and content shifted each minute against burn-in.":" MIP screens are always on; the always-on preview here only mimics a dimmed state.");
+  $("minCustom").hidden=S.face.minColor!=="custom";
+  $("curFilled").checked=S.tl.infoCurStyle==="filled";
+  $("upInd").checked=S.tl.infoUpInd!=="none";
+  renderSwatches();
+}
+$("curFilled").addEventListener("input",e=>{S.tl.infoCurStyle=e.target.checked?"filled":"indicator";save();draw()});
+$("upInd").addEventListener("input",e=>{S.tl.infoUpInd=e.target.checked?"ff":"none";save();draw()});
+document.querySelectorAll("[data-k]").forEach(el=>{
+  el.addEventListener("input",()=>{
+    const k=el.dataset.k;let v;
+    if(el.type==="checkbox")v=el.checked;else if(el.type==="range"||el.type==="number")v=parseFloat(el.value);else v=el.value;
+    setP(S,k,v);
+    if(k==="layout")applyFixed();
+    if(/^tl\.p(Time|Line|Info|Gap)$/.test(k))normalizeShares(k.slice(3));
+    if(k==="tl.startH"&&S.tl.endH<=v)S.tl.endH=Math.min(24,v+1);
+    syncControls();save();
+    if(k.startsWith("face.timeFont")||k.startsWith("face.timeWeight"))loadFont().then(draw);else draw();
+  });
+});
+function renderSwatches(){
+  const box=$("swatches");box.innerHTML="";
+  const group=S.color.by==="prio"?S.prio:S.color.by==="type"?S.cats:null;
+  if(!group){const l=document.createElement("label");l.className="sw";l.innerHTML=`<input type="color" id="c-single" value="${S.color.single}"> All events`;l.querySelector("input").addEventListener("input",e=>{S.color.single=e.target.value;save();draw();renderEvents()});box.appendChild(l);return}
+  for(const[k,c]of Object.entries(group)){
+    const l=document.createElement("label");l.className="sw";
+    l.innerHTML=`<input type="color" id="c-${k}" value="${c.color}"> ${c.name}`;
+    l.querySelector("input").addEventListener("input",e=>{c.color=e.target.value;save();draw();renderEvents()});
+    box.appendChild(l);
+  }
+}
+function renderEvents(){
+  const tb=$("evBody");tb.innerHTML="";
+  const order=S.events.map((e,i)=>i).sort((a,b)=>toMin(S.events[a].start)-toMin(S.events[b].start));
+  for(const i of order){
+    const e=S.events[i],tr=document.createElement("tr");
+    const dur=toMin(e.end)-toMin(e.start);
+    tr.innerHTML=`<td><span class="chip" style="background:${eventColor(e)}"></span> <input type="text" id="ev${i}-title" value="${e.title.replace(/"/g,"&quot;")}" style="width:calc(100% - 18px)"></td>
+      <td><input type="text" id="ev${i}-desc" value="${(e.desc||"").replace(/"/g,"&quot;")}" placeholder="Short description"></td>
+      <td><input type="time" id="ev${i}-start" value="${e.start}"></td><td><input type="time" id="ev${i}-end" value="${e.end}"></td>
+      <td class="dur">${dur>0?(dur>=60?Math.floor(dur/60)+"h ":"")+(dur%60?dur%60+"m":""):"—"}</td>
+      <td><select id="ev${i}-type">${Object.entries(S.cats).map(([k,c])=>`<option value="${k}"${k===e.type?" selected":""}>${c.name}</option>`).join("")}</select></td>
+      <td><select id="ev${i}-prio">${Object.entries(S.prio).map(([k,c])=>`<option value="${k}"${k===e.prio?" selected":""}>${c.name}</option>`).join("")}</select></td>
+      <td><button class="del" aria-label="Delete ${e.title}">✕</button></td>`;
+    for(const f of["title","desc","start","end","type","prio"]){
+      const el=tr.querySelector(`#ev${i}-${f}`);
+      const live=f==="title"||f==="desc";el.addEventListener(live?"input":"change",()=>{e[f]=el.value;save();draw();if(!live)renderEvents()});
+    }
+    tr.querySelector(".del").addEventListener("click",()=>{S.events.splice(i,1);save();renderEvents();draw()});
+    tb.appendChild(tr);
+  }
+}
+$("addEv").onclick=()=>{const st=Math.min(1380,Math.ceil(S.sim.minutes/30)*30+30);S.events.push({title:"New event",desc:"",start:fmt(st),end:fmt(st+45),type:"meeting",prio:"normal"});save();renderEvents();draw()};
+$("resetEv").onclick=()=>{S.events=clone(EXAMPLE);save();renderEvents();draw()};
+$("resetAll").onclick=()=>{const m=S.sim.minutes;S=clone(DEFAULTS);S.sim.minutes=m;applyFixed();save();syncControls();renderEvents();loadFont().then(draw)};
+$("copy").onclick=()=>{const t=$("json");const done=ok=>{$("copyMsg").textContent=ok?"Copied":"Select the text and copy it manually"};
+  try{navigator.clipboard.writeText(t.value).then(()=>done(true),()=>{t.select();done(false)})}catch(e){t.select();done(false)}};
+$("import").onclick=()=>{try{const o=JSON.parse($("json").value);migrateUnits(o);const m=S.sim.minutes;S=merge(clone(DEFAULTS),o);S.sim.minutes=m;applyFixed();save();syncControls();renderEvents();loadFont().then(draw);$("copyMsg").textContent="Loaded"}catch(e){$("copyMsg").textContent="That isn't valid JSON. Paste a full export and try again."}};
+$("json").removeAttribute("readonly");
+
+
+
+/* ---- time sim ---- */
+let playing=false,lastTs=0;
+$("t").addEventListener("input",e=>{S.sim.minutes=+e.target.value;draw()});
+$("speed").value=S.sim.speed;$("speed").addEventListener("change",e=>{S.sim.speed=+e.target.value;save()});
+$("live").onclick=()=>{const d=new Date();S.sim.minutes=d.getHours()*60+d.getMinutes();draw()};
+$("play").onclick=()=>{playing=!playing;$("play").textContent=playing?"❚❚":"▶";$("play").setAttribute("aria-label",playing?"Pause":"Play simulated time");lastTs=0;if(playing)requestAnimationFrame(tick)};
+function tick(ts){if(!playing)return;if(lastTs){S.sim.minutes=(S.sim.minutes+(ts-lastTs)/1000*S.sim.speed)%1440}lastTs=ts;draw();requestAnimationFrame(tick)}
+window.addEventListener("resize",()=>draw());
+
+function loadFont(){const f=S.face;if(!document.fonts||!document.fonts.load)return Promise.resolve();
+  return Promise.all([...["700","500","400","300"].map(w=>document.fonts.load(`${w} 40px "${f.timeFont}"`)),document.fonts.load(`600 13px Archivo`),document.fonts.load(`12px "Ubuntu Mono"`)]).catch(()=>{})}
+
+initDevices();syncControls();renderEvents();draw();
+loadFont().then(draw);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+</script>
+
+</body></html>
