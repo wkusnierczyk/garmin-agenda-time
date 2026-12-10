@@ -17,8 +17,12 @@ class FontSet {
     var row as WatchUi.FontResource;
     var label as WatchUi.FontResource;
 
-    function initialize(vertical as Boolean, twentyFour as Boolean) {
-        if (!vertical) {
+    function initialize(kind as Number, twentyFour as Boolean) {
+        if (kind == Layout.GAUGE) {
+            hour = _load(Rez.Fonts.HourG);
+            minute = _load(Rez.Fonts.MinuteG);
+            alwaysOn = _load(Rez.Fonts.AlwaysOnG);
+        } else if (kind == Layout.HORIZONTAL) {
             hour = _load(Rez.Fonts.HourH);
             minute = _load(Rez.Fonts.MinuteH);
             alwaysOn = _load(Rez.Fonts.AlwaysOnH);
@@ -31,10 +35,11 @@ class FontSet {
             minute = _load(Rez.Fonts.MinuteV12);
             alwaysOn = _load(Rez.Fonts.AlwaysOnV12);
         }
-        meridiem = _load(vertical ? Rez.Fonts.MeridiemV : Rez.Fonts.MeridiemH);
-        alwaysOnMeridiem = _load(vertical ? Rez.Fonts.AlwaysOnMeridiemV : Rez.Fonts.AlwaysOnMeridiemH);
-        title = _load(vertical ? Rez.Fonts.TitleV : Rez.Fonts.TitleH);
-        row = _load(vertical ? Rez.Fonts.RowV : Rez.Fonts.RowH);
+        // In Layout's order of kinds.
+        meridiem = _load([Rez.Fonts.MeridiemH, Rez.Fonts.MeridiemV, Rez.Fonts.MeridiemG][kind]);
+        alwaysOnMeridiem = _load([Rez.Fonts.AlwaysOnMeridiemH, Rez.Fonts.AlwaysOnMeridiemV, Rez.Fonts.AlwaysOnMeridiemG][kind]);
+        title = _load([Rez.Fonts.TitleH, Rez.Fonts.TitleV, Rez.Fonts.TitleG][kind]);
+        row = _load([Rez.Fonts.RowH, Rez.Fonts.RowV, Rez.Fonts.RowG][kind]);
         label = _load(Rez.Fonts.HourLabel);
     }
 

@@ -23,6 +23,9 @@ class Settings {
     static const HOURS_COLOR = 0xFFFFFF;
 
     var layout as Number = Layout.HORIZONTAL;
+    var gauge as Number = Gauge.FIXED;
+    var dayStart as Number = 7;
+    var dayEnd as Number = 22;
     var twentyFour as Boolean = true;
     var padded as Boolean = true;
     var hoursColor as Number = HOURS_COLOR;
@@ -40,7 +43,12 @@ class Settings {
 
     static function read() as Settings {
         var s = new Settings();
-        s.layout = PropertyUtils.getChoice("layout", Layout.HORIZONTAL, 2);
+        s.layout = PropertyUtils.getChoice("layout", Layout.HORIZONTAL, 3);
+        s.gauge = PropertyUtils.getChoice("gauge", Gauge.FIXED, 2);
+        s.dayStart = PropertyUtils.getChoice("dayStart", 7, 24);
+        // 1 to 24: a missing 0 reads as the default.
+        var end = PropertyUtils.getChoice("dayEnd", 22, 25);
+        s.dayEnd = end > 0 ? end : 22;
         s.twentyFour = PropertyUtils.getBoolean("twentyFour", true);
         s.padded = PropertyUtils.getBoolean("padHour", true);
         s.hoursColor = color("colorHours", HOURS_COLOR);

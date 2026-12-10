@@ -508,7 +508,7 @@ function draw(){
       if(aod&&past)continue;
       const base=C(eventColor(e)),pc=C(S.color.past);
       const a0=A(Math.max(e.s,t0));let a1=A(Math.min(e.e2,t1));a1=Math.max(a1,a0+T.minThick*s/rmid);
-      const r0=band0+e.lane*T.laneStep*s,rc=Math.max(0,Math.min(T.radius*s,(rO-r0)/2,(a1-a0)*r0/2));
+      const r0=Math.min(band0+e.lane*T.laneStep*s,rO-4*s),rc=Math.max(0,Math.min(T.radius*s,(rO-r0)/2,(a1-a0)*r0/2));
       if(aod){sector(r0,rO,a0,a1,0);ctx.strokeStyle=base;ctx.globalAlpha=.8;ctx.lineWidth=1;ctx.stroke();ctx.globalAlpha=1;continue}
       const k=1.5*s;fillSector(r0-k,rO+k,a0-k/r0,a1+k/r0,rc+k,"#000"); // black keyline keeps neighbours separable
       if(cur){ // elapsed part dimmed, the rest bright

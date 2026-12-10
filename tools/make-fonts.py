@@ -62,26 +62,33 @@ TYPEFACES = {
 }
 
 # id: typeface, characters, outline width or 0, what it draws. H is the horizontal layout and V the
-# vertical; 12 is the vertical time in 12-hour mode, smaller to leave room for AM or PM.
+# vertical, G the gauge; 12 is the vertical time in 12-hour mode, smaller to leave room for AM or PM.
 FONTS = {
     'HourH': ('Bold', DIGITS, 0, 'Hours, horizontal'),
     'HourV': ('Bold', DIGITS, 0, 'Hours, vertical'),
+    'HourG': ('Bold', DIGITS, 0, 'Hours, gauge'),
     'HourV12': ('Bold', DIGITS, 0, 'Hours, vertical, 12-hour'),
     'MinuteH': ('Regular', DIGITS, 0, 'Minutes, horizontal'),
     'MinuteV': ('Regular', DIGITS, 0, 'Minutes, vertical'),
+    'MinuteG': ('Regular', DIGITS, 0, 'Minutes, gauge'),
     'MinuteV12': ('Regular', DIGITS, 0, 'Minutes, vertical, 12-hour'),
     'MeridiemH': ('Regular', MERIDIEM, 0, 'AM and PM, horizontal'),
     'MeridiemV': ('Regular', MERIDIEM, 0, 'AM and PM, vertical'),
+    'MeridiemG': ('Regular', MERIDIEM, 0, 'AM and PM, gauge'),
     'TitleH': ('Medium', TEXT, 0, 'Event title, horizontal'),
     'TitleV': ('Medium', TEXT, 0, 'Event title, vertical'),
+    'TitleG': ('Medium', TEXT, 0, 'Event title, gauge'),
     'RowH': ('Regular', TEXT, 0, 'Event description and times, horizontal'),
     'RowV': ('Regular', TEXT, 0, 'Event description and times, vertical'),
+    'RowG': ('Regular', TEXT, 0, 'Event description and times, gauge'),
     'HourLabel': ('Mono', DIGITS, 0, 'Hour labels'),
     'AlwaysOnH': ('Light', DIGITS, OUTLINE, 'Always-on time, horizontal'),
     'AlwaysOnV': ('Light', DIGITS, OUTLINE, 'Always-on time, vertical'),
+    'AlwaysOnG': ('Light', DIGITS, OUTLINE, 'Always-on time, gauge'),
     'AlwaysOnV12': ('Light', DIGITS, OUTLINE, 'Always-on time, vertical, 12-hour'),
     'AlwaysOnMeridiemH': ('Light', MERIDIEM, OUTLINE, 'Always-on AM and PM, horizontal'),
     'AlwaysOnMeridiemV': ('Light', MERIDIEM, OUTLINE, 'Always-on AM and PM, vertical'),
+    'AlwaysOnMeridiemG': ('Light', MERIDIEM, OUTLINE, 'Always-on AM and PM, gauge'),
 }
 
 HASHES = 'fonts.sha256'
@@ -148,7 +155,7 @@ def time_width(size, twelve):
 
 
 def sizes(shape, w, h):
-    """Every font's size on a screen, by the design's rules (sections 3.2, 4.2, 5.3, 6.2, 8)."""
+    """Every font's size on a screen, by the design's rules (sections 3.2, 4.2, 5.3, 6.2, 8, 15)."""
     s, cx, cy, r = min(w, h) / 454, w / 2, h / 2, min(w, h) / 2
     round_ = shape == 'round'
     chord = lambda d: math.sqrt(max(0, r * r - d * d))
@@ -181,13 +188,26 @@ def sizes(shape, w, h):
     room_v = 0.555 * w - 0.075 * w - edge_v
     time_v = fitted(room_v + 0.5, 0.42 * h, False)
     time_12 = fitted(room_v + 0.5, 0.42 * h, True)
+    # The gauge's centre (15.4): fractions of its circle, inside the content circle.
+    inside = r - 8 * s - 32 * s - 0.02 * 454 * s - 27 * s
+    reach = lambda d: math.sqrt(max(0, inside * inside - d * d))
+    limit = reach(0.45 * r + 8 * s)
+    top, bottom = max(-0.06 * r, -limit), min(0.36 * r, limit)
+    edge_g = cx - (reach(max(abs(top), abs(bottom))) - 10 * s) + 12 * s
+    room_g = cx + 0.75 * reach(0.32 * r) - edge_g
+    cap_g = 0.95 * 0.28 * r
+    time_g = fitted(room_g, cap_g + 0.5, True)
+    assert time_g == fitted(room_g, cap_g + 0.5, False), (shape, w, h)
     title_h, row_h = rows(box_h)
+    title_g, row_g = rows((top, bottom))
     title_v, row_v = rows(box_v)
     small = lambda size: whole(0.34 * size)
     return {
         'HourH': time_h, 'MinuteH': time_h, 'AlwaysOnH': time_h,
         'HourV': time_v, 'MinuteV': time_v, 'AlwaysOnV': time_v,
         'HourV12': time_12, 'MinuteV12': time_12, 'AlwaysOnV12': time_12,
+        'HourG': time_g, 'MinuteG': time_g, 'AlwaysOnG': time_g,
+        'MeridiemG': small(time_g), 'AlwaysOnMeridiemG': small(time_g), 'TitleG': title_g, 'RowG': row_g,
         'MeridiemH': small(time_h), 'AlwaysOnMeridiemH': small(time_h),
         'MeridiemV': small(time_12), 'AlwaysOnMeridiemV': small(time_12),
         'TitleH': title_h, 'RowH': row_h, 'TitleV': title_v, 'RowV': row_v,

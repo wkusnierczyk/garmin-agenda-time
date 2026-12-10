@@ -3,20 +3,22 @@ using Toybox.Math;
 import Toybox.Lang;
 
 
-// Where everything goes on one screen in one layout: design/DESIGN.md sections 2, 3, 5 and 8, as
+// Where everything goes on one screen in one layout: design/DESIGN.md sections 2, 3, 5, 8 and 15, as
 // design/demo/simulator.html computes them. Pure arithmetic on the screen's size, worked out once and
 // kept. Every size is a share of the screen; the spec's pixel values are at a 454 px screen and scale
 // by `scale`.
 //
 // The timeline is described along two axes, as in the simulator: u runs along the line, v across it,
 // away from the line towards the bars. Horizontal: u is x, and v grows upwards. Vertical: u is y, time
-// runs up the screen, and v grows to the right.
+// runs up the screen, and v grows to the right. The gauge's ring is Gauge's; here it has only its
+// centre, the time and the info box, inside the ring's content circle.
 class Layout {
 
     static const HORIZONTAL = 0;
     static const VERTICAL = 1;
+    static const GAUGE = 2;
 
-    // The window, in minutes before and after now (5.1, 8.2).
+    // The straight layouts' window, in minutes before and after now (5.1, 8.2).
     static const BEHIND = [90, 60] as Array<Number>;
     static const AHEAD = 390;
 
@@ -27,7 +29,13 @@ class Layout {
     var scale as Float;
     var cx as Float;
     var cy as Float;
+    // The circle the time and the info box keep inside: the bezel, or the gauge's content circle.
     private var _radius as Float;
+    private var _circle as Boolean;
+    // What the boxes' tops and heights are shares of, and where it starts: the face's height, or the
+    // gauge's circle (15.4).
+    private var _top as Float = 0.0f;
+    private var _tall as Float;
 
     // The info box (3.2, 8.1), and the x its text and the horizontal time start at.
     var infoX as Float = 0.0f;
@@ -55,8 +63,16 @@ class Layout {
         cx = width / 2.0f;
         cy = height / 2.0f;
         _radius = side / 2.0f;
+        _circle = round;
+        _tall = height.toFloat();
         padding = 12.0f * scale;
-        if (kind == VERTICAL) {
+        if (kind == GAUGE) {
+            _radius = new Gauge(width, height).track - 27.0f * scale;
+            _circle = true;
+            _top = cy - side / 2.0f;
+            _tall = side;
+            _info(0.47f, 0.21f, 0.45f, null, null);
+        } else if (kind == VERTICAL) {
             _info(0.63f, 0.21f, 0.53f, null, null);
             _verticalLine();
         } else {
@@ -74,7 +90,7 @@ class Layout {
     // Half the screen's width over a vertical span (2): on a round screen the narrowest point decides,
     // the end farther from the centre.
     function halfWidth(top as Float, bottom as Float) as Float {
-        if (!round) {
+        if (!_circle) {
             return width / 2.0f - 10.0f * scale;
         }
         var above = (top - cy).abs().toFloat();
@@ -87,9 +103,10 @@ class Layout {
     private function _info(
         top as Float, share as Float, nominal as Float, timeTop as Float?, timeBottom as Float?
     ) as Void {
-        var limit = round ? chord(_radius, nominal * width / 2.0f + 8.0f * scale) : height / 2.0f;
-        infoY = _max(top * height, cy - limit);
-        infoHeight = _max(0.0f, _min((top + share) * height, cy + limit) - infoY);
+        var across = kind == GAUGE ? _tall : width;
+        var limit = _circle ? chord(_radius, nominal * across / 2.0f + 8.0f * scale) : height / 2.0f;
+        infoY = _max(_top + top * _tall, cy - limit);
+        infoHeight = _max(0.0f, _min(_top + (top + share) * _tall, cy + limit) - infoY);
         var room = halfWidth(infoY, infoY + infoHeight) - 10.0f * scale;
         var edge = room;
         if (timeTop != null && timeBottom != null) {
@@ -168,12 +185,15 @@ class Layout {
         return lineAt - 0.075f * width;
     }
 
-    // The time's vertical centre. Horizontal: its box's (4.2). Vertical: the now dot's, held inside
+    // The time's vertical centre. Horizontal and gauge: its box's (4.2, 15.4). Vertical: the now dot's, held inside
     // the bezel at the time's left end, and above the info box (8.3); widest is the widest time's
     // width and size its font's.
     function timeCentre(widest as Number, size as Number) as Float {
         if (kind == HORIZONTAL) {
             return 0.255f * height;
+        }
+        if (kind == GAUGE) {
+            return _top + 0.34f * _tall;
         }
         var half = 0.36f * size;
         var left = timeRight() - widest;

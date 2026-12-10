@@ -4,7 +4,7 @@ using Toybox.Math;
 import Toybox.Lang;
 
 
-// Draws the face, awake (DESIGN.md 4 to 6) and always on (9.4), from a layout, the settings and the
+// Draws the face, awake (DESIGN.md 4 to 6, 15) and always on (9.4), from a layout, the settings and the
 // events. The info box's texts are fitted once a minute, the rest is cheap enough to work out at each
 // update. No state of the screen's is kept.
 class Painter {
@@ -22,6 +22,8 @@ class Painter {
     private var _fonts as FontSet;
     private var _settings as Settings;
     private var _scale as Float;
+    // The gauge layout's ring; null in the others.
+    private var _gauge as Gauge? = null;
 
     private var _events as Array<AgendaEvent> = [] as Array<AgendaEvent>;
     private var _now as Number = -1;
@@ -44,6 +46,9 @@ class Painter {
         _fonts = fonts;
         _settings = settings;
         _scale = layout.scale;
+        if (layout.kind == Layout.GAUGE) {
+            _gauge = new Gauge(layout.width, layout.height);
+        }
     }
 
     // events as Agenda.arrange returns them.
@@ -67,15 +72,23 @@ class Painter {
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);
         }
-        _drawLine(dc, alwaysOn);
-        if (!alwaysOn) {
-            _drawHours(dc);
+        var gauge = _gauge;
+        if (gauge != null) {
+            _drawGauge(dc, gauge, alwaysOn);
+            _drawInfo(dc, alwaysOn);
+        } else {
+            _drawLine(dc, alwaysOn);
+            if (!alwaysOn) {
+                _drawHours(dc);
+            }
+            for (var i = 0; i < _events.size(); i++) {
+                _drawEvent(dc, _events[i], alwaysOn);
+            }
+            _drawInfo(dc, alwaysOn);
+            var dot = _layout.along(0);
+            var vertical = _layout.kind == Layout.VERTICAL;
+            _drawNow(dc, vertical ? _layout.lineAt : dot, vertical ? dot : _layout.lineAt, alwaysOn);
         }
-        for (var i = 0; i < _events.size(); i++) {
-            _drawEvent(dc, _events[i], alwaysOn);
-        }
-        _drawInfo(dc, alwaysOn);
-        _drawNow(dc, alwaysOn);
         _drawTime(dc, alwaysOn);
     }
 
@@ -184,11 +197,9 @@ class Painter {
         dc.clearClip();
     }
 
-    private function _drawNow(dc as Graphics.Dc, alwaysOn as Boolean) as Void {
-        var now = _layout.along(0);
-        var vertical = _layout.kind == Layout.VERTICAL;
-        var x = Math.round(vertical ? _layout.lineAt : now).toNumber() + _dx;
-        var y = Math.round(vertical ? now : _layout.lineAt).toNumber() + _dy;
+    private function _drawNow(dc as Graphics.Dc, atX as Float, atY as Float, alwaysOn as Boolean) as Void {
+        var x = Math.round(atX).toNumber() + _dx;
+        var y = Math.round(atY).toNumber() + _dy;
         var radius = 0.013f * 454.0f * _scale;
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(x, y, Math.round(radius + 1.5f * _scale));
@@ -199,6 +210,154 @@ class Painter {
         } else {
             dc.fillCircle(x, y, Math.round(radius));
         }
+    }
+
+    // The gauge (15) -----------------------------------------------------------------------------
+
+    private function _drawGauge(dc as Graphics.Dc, gauge as Gauge, alwaysOn as Boolean) as Void {
+        if (_settings.gauge == Gauge.ROTATING) {
+            gauge.showAroundNow();
+        } else {
+            gauge.showDay(_settings.dayStart, _settings.dayEnd, _minuteOfDay);
+        }
+        var hand = gauge.angle(gauge.hand);
+        if (alwaysOn) {
+            _drawTrack(dc, gauge, gauge.angle(gauge.from), gauge.angle(gauge.to), 1.0f, Colors.ALWAYS_ON_LINE);
+        } else {
+            var thick = 0.007f * 454.0f * _scale;
+            _drawTrack(dc, gauge, gauge.angle(gauge.from), hand, thick, Colors.PAST);
+            _drawTrack(dc, gauge, hand, gauge.angle(gauge.to), thick, Colors.LINE_AHEAD);
+            _drawGaugeHours(dc, gauge, hand);
+        }
+        for (var i = 0; i < _events.size(); i++) {
+            _drawSector(dc, gauge, _events[i], hand, alwaysOn);
+        }
+        _drawHand(dc, gauge, hand, alwaysOn);
+    }
+
+    private function _drawTrack(
+        dc as Graphics.Dc, gauge as Gauge, from as Float, to as Float, thick as Float, color as Number
+    ) as Void {
+        if (to <= from) {
+            return;
+        }
+        var pen = _atLeastOne(Math.round(thick).toNumber());
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(pen);
+        dc.drawArc(gauge.cx + _dx, gauge.cy + _dy, gauge.track, Graphics.ARC_CLOCKWISE,
+            90 - Math.toDegrees(from), 90 - Math.toDegrees(to));
+        if (pen > 2) {
+            // Round caps (15.3); the ones at the hand are under the now dot.
+            dc.fillCircle(gauge.x(gauge.track, from) + _dx, gauge.y(gauge.track, from) + _dy, pen / 2.0f);
+            dc.fillCircle(gauge.x(gauge.track, to) + _dx, gauge.y(gauge.track, to) + _dy, pen / 2.0f);
+        }
+    }
+
+    // Ticks and labels inside the line, as on the straight timelines; no label within 1/30 of a turn of
+    // the hand (14.3).
+    private function _drawGaugeHours(dc as Graphics.Dc, gauge as Gauge, hand as Float) as Void {
+        if (!_settings.ticks && !_settings.labels) {
+            return;
+        }
+        var line = gauge.track;
+        // The first whole hour in the window; the sum keeps the division clear of negative numbers.
+        for (var h = (gauge.from + _minuteOfDay + 1440 + 59) / 60 - 24; h * 60 <= gauge.to + _minuteOfDay; h++) {
+            var ahead = h * 60 - _minuteOfDay;
+            var at = gauge.angle(ahead);
+            var labeled = (h + 24) % 3 == 0;
+            if (_settings.ticks) {
+                dc.setColor(ahead < 0 ? Colors.PAST : Colors.TICK, Graphics.COLOR_TRANSPARENT);
+                _radial(dc, gauge, line - (labeled ? 9 : 5) * _scale, line - 2.0f * _scale, at, 1.5f * _scale);
+            }
+            if (_settings.labels && labeled && (at - hand).abs() > Math.PI / 15) {
+                dc.setColor(ahead < 0 ? Colors.LABEL_PAST : Colors.LABEL, Graphics.COLOR_TRANSPARENT);
+                var radius = line - 19.0f * _scale;
+                _text(dc, ((h + 24) % 24).format("%02d"), _fonts.label, gauge.x(radius, at),
+                    gauge.y(radius, at) + MIDDLE * 12.0f * _scale, Graphics.TEXT_JUSTIFY_CENTER);
+            }
+        }
+    }
+
+    private function _radial(
+        dc as Graphics.Dc, gauge as Gauge, near as Float, far as Float, at as Float, thick as Float
+    ) as Void {
+        dc.setPenWidth(_atLeastOne(Math.round(thick).toNumber()));
+        dc.drawLine(gauge.x(near, at) + _dx, gauge.y(near, at) + _dy, gauge.x(far, at) + _dx, gauge.y(far, at) + _dy);
+    }
+
+    // An event: a part of the ring from its start to its end.
+    private function _drawSector(
+        dc as Graphics.Dc, gauge as Gauge, event as AgendaEvent, hand as Float, alwaysOn as Boolean
+    ) as Void {
+        var from = event.start - _now;
+        var to = event.end - _now;
+        var past = event.isPast(_now);
+        if (to <= gauge.from || from >= gauge.to || (alwaysOn && past)) {
+            return;
+        }
+        var span = gauge.span(from, to);
+        var near = gauge.laneEdge(event.lane);
+        var far = gauge.outer;
+        var color = _settings.ofEvent(event);
+        if (alwaysOn) {
+            dc.setColor(Colors.dim(color, Colors.OUTLINE), Graphics.COLOR_TRANSPARENT);
+            dc.setPenWidth(1);
+            var points = gauge.outline(near, far, span[0], span[1], 0.0f, span[0], span[1]);
+            for (var i = 0; i < points.size(); i++) {
+                var next = points[(i + 1) % points.size()];
+                dc.drawLine(points[i][0] + _dx, points[i][1] + _dy, next[0] + _dx, next[1] + _dy);
+            }
+            return;
+        }
+        var corner = 0.013f * 454.0f * _scale;
+        var most = (far - near) / 2 < (span[1] - span[0]) * near / 2 ? (far - near) / 2 : (span[1] - span[0]) * near / 2;
+        corner = corner < most ? corner : most;
+        var key = 1.5f * _scale;
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        _fillPart(dc, gauge, near - key, far + key, span[0] - key / near, span[1] + key / near, corner + key, -10.0f);
+        if (past) {
+            dc.setColor(Colors.PAST, Graphics.COLOR_TRANSPARENT);
+        } else if (event.isCurrent(_now)) {
+            // The elapsed part dimmed, the rest over it from the hand on.
+            dc.setColor(Colors.dim(color, Colors.ELAPSED), Graphics.COLOR_TRANSPARENT);
+            _fillPart(dc, gauge, near, far, span[0], span[1], corner, -10.0f);
+            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            if (hand < span[1]) {
+                _fillPart(dc, gauge, near, far, span[0], span[1], corner, hand);
+            }
+            return;
+        } else {
+            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        }
+        _fillPart(dc, gauge, near, far, span[0], span[1], corner, -10.0f);
+    }
+
+    // A part of the ring, from the angle `start` on if that is later than its own.
+    private function _fillPart(
+        dc as Graphics.Dc, gauge as Gauge, near as Float, far as Float, first as Float, last as Float,
+        corner as Float, start as Float
+    ) as Void {
+        var pieces = Gauge.pieces(start > first ? start : first, last);
+        for (var i = 0; i < pieces.size(); i++) {
+            dc.fillPolygon(gauge.outline(near, far, first, last, corner, pieces[i][0], pieces[i][1]) as Array<Graphics.Point2D>);
+        }
+    }
+
+    // The hand: from 23 px inside the line to the now dot on it (14.4).
+    private function _drawHand(dc as Graphics.Dc, gauge as Gauge, hand as Float, alwaysOn as Boolean) as Void {
+        var near = gauge.track - 23.0f * _scale;
+        var color = _settings.ofNow(_current);
+        if (!alwaysOn) {
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+            _radial(dc, gauge, near, gauge.track, hand, 7.0f * _scale);
+            dc.fillCircle(gauge.x(near, hand), gauge.y(near, hand), 3.5f * _scale);
+        }
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        _radial(dc, gauge, near, gauge.track, hand, alwaysOn ? 1.0f : 4.0f * _scale);
+        if (!alwaysOn) {
+            dc.fillCircle(gauge.x(near, hand), gauge.y(near, hand), 2.0f * _scale);
+        }
+        _drawNow(dc, gauge.x(gauge.track, hand), gauge.y(gauge.track, hand), alwaysOn);
     }
 
     // The info box (6) ---------------------------------------------------------------------------

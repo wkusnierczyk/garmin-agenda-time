@@ -58,7 +58,7 @@ class Face extends WatchUi.WatchFace {
         var round = System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND;
         return new Painter(
             new Layout(settings.layout, dc.getWidth(), dc.getHeight(), round, settings.labels),
-            new FontSet(settings.layout == Layout.VERTICAL, settings.twentyFour),
+            new FontSet(settings.layout, settings.twentyFour),
             settings);
     }
 

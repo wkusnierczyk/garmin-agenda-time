@@ -1,9 +1,10 @@
 # Agenda Time
 
 A Garmin Connect IQ watch face for glancing at the day's schedule: the time, a timeline of the day's
-events, and the details of the event in progress or the next one. Two layouts share the same elements:
-horizontal, with the timeline running left to right under the time, and vertical, with the timeline
-climbing beside it.
+events, and the details of the event in progress or the next one. Three layouts share the same elements:
+horizontal, with the timeline running left to right under the time; vertical, with the timeline
+climbing beside it; and gauge, with the day around the bezel, either fixed, a hand moving through it,
+or rotating, with now held at 12.
 
 Status: in development; not in the Connect IQ store yet.
 

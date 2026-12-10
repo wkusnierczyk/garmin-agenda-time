@@ -326,7 +326,7 @@ In design; values are first proposals. Same elements and rules as §4 to §7 and
 
 - Track: 0.7%, butt caps. From the window start to now in the past color, the rest of the turn ahead in the line color.
 - Ticks inside the track (as §5.3, pointing inward); labels every third hour, two-digit 24-hour hour, centred on their angle. A label within 1/30 of a turn of the hand is left out.
-- Events: annular sectors from start to end angle, corner radius 1.3%, 1.5 px black keyline. Minimum span 0.5% at the band's middle radius. Overlap lanes start 4% further out and end at the same outer edge.
+- Events: annular sectors from start to end angle, corner radius 1.3%, 1.5 px black keyline. Minimum span 0.5% at the band's middle radius. Overlap lanes start 4% further out and end at the same outer edge, never thinner than 4 px, so from the third lane on they overlap.
 - Past events, elapsed part and colors as §5.4.
 
 ### 14.4 Hand

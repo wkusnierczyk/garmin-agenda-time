@@ -4,22 +4,29 @@
     <fonts>
         <font id="HourH" filename="HourH-65.fnt" antialias="true"/>
         <font id="HourV" filename="HourV-59.fnt" antialias="true"/>
+        <font id="HourG" filename="HourG-60.fnt" antialias="true"/>
         <font id="HourV12" filename="HourV12-46.fnt" antialias="true"/>
         <font id="MinuteH" filename="MinuteH-65.fnt" antialias="true"/>
         <font id="MinuteV" filename="MinuteV-59.fnt" antialias="true"/>
+        <font id="MinuteG" filename="MinuteG-60.fnt" antialias="true"/>
         <font id="MinuteV12" filename="MinuteV12-46.fnt" antialias="true"/>
         <font id="MeridiemH" filename="MeridiemH-22.fnt" antialias="true"/>
         <font id="MeridiemV" filename="MeridiemV-16.fnt" antialias="true"/>
+        <font id="MeridiemG" filename="MeridiemG-20.fnt" antialias="true"/>
         <font id="TitleH" filename="TitleH-27.fnt" antialias="true"/>
         <font id="TitleV" filename="TitleV-21.fnt" antialias="true"/>
+        <font id="TitleG" filename="TitleG-21.fnt" antialias="true"/>
         <font id="RowH" filename="RowH-21.fnt" antialias="true"/>
         <font id="RowV" filename="RowV-17.fnt" antialias="true"/>
+        <font id="RowG" filename="RowG-17.fnt" antialias="true"/>
         <font id="HourLabel" filename="HourLabel-12.fnt" antialias="true"/>
         <font id="AlwaysOnH" filename="AlwaysOnH-65.fnt" antialias="true"/>
         <font id="AlwaysOnV" filename="AlwaysOnV-59.fnt" antialias="true"/>
+        <font id="AlwaysOnG" filename="AlwaysOnG-60.fnt" antialias="true"/>
         <font id="AlwaysOnV12" filename="AlwaysOnV12-46.fnt" antialias="true"/>
         <font id="AlwaysOnMeridiemH" filename="AlwaysOnMeridiemH-22.fnt" antialias="true"/>
         <font id="AlwaysOnMeridiemV" filename="AlwaysOnMeridiemV-16.fnt" antialias="true"/>
+        <font id="AlwaysOnMeridiemG" filename="AlwaysOnMeridiemG-20.fnt" antialias="true"/>
     </fonts>
 
 </resources>

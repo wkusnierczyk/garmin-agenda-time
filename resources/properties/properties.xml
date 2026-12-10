@@ -10,6 +10,9 @@
     <!-- The settings, in design/DESIGN.md section 10's order, with its defaults. A list is its
          index; a color is text, "#RRGGBB". source/utils/Settings.mc reads them. -->
     <property id="layout" type="number">0</property>
+    <property id="gauge" type="number">0</property>
+    <property id="dayStart" type="number">7</property>
+    <property id="dayEnd" type="number">22</property>
     <property id="twentyFour" type="boolean">true</property>
     <property id="padHour" type="boolean">true</property>
     <property id="colorHours" type="string">#FFFFFF</property>

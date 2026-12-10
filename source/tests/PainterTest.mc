@@ -35,8 +35,9 @@ class PainterTest {
             s.padded = variant == 0;
             s.filled = variant == 1;
             s.titleOnly = variant == 1;
+            s.gauge = variant;
             var painter = new Painter(new Layout(kind, device.screenWidth, device.screenHeight, round, true),
-                new FontSet(kind == Layout.VERTICAL, s.twentyFour), s);
+                new FontSet(kind, s.twentyFour), s);
             painter.setEvents(day());
             for (var m = 0; m < 1440; m += 43) {
                 painter.draw(dc, MIDNIGHT + m, m, false);
@@ -60,6 +61,12 @@ class PainterTest {
         return true;
     }
 
+    (:test)
+    static function aGaugeDayDraws(logger as Test.Logger) as Boolean {
+        drawDay(logger, Layout.GAUGE);
+        return true;
+    }
+
     // The time's fonts: every digit as wide as the others, and the vertical four-digit time exactly
     // between the info text's edge and the margin from the line, within the advances' rounding (8.3).
     (:test)
@@ -69,7 +76,7 @@ class PainterTest {
         var dc = (bitmap.get() as Graphics.BufferedBitmap).getDc();
         var round = device.screenShape == System.SCREEN_SHAPE_ROUND;
         var l = new Layout(Layout.VERTICAL, device.screenWidth, device.screenHeight, round, true);
-        var fonts = new FontSet(true, true);
+        var fonts = new FontSet(Layout.VERTICAL, true);
         for (var d = 0; d < 10; d++) {
             Test.assertEqual(dc.getTextWidthInPixels(d.toString(), fonts.hour), dc.getTextWidthInPixels("8", fonts.hour));
             Test.assertEqual(dc.getTextWidthInPixels(d.toString(), fonts.minute), dc.getTextWidthInPixels("8", fonts.minute));
