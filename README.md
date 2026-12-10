@@ -1,24 +1,29 @@
 # Agenda Time
 
 A Garmin Connect IQ watch face for glancing at the day's schedule: the time, a timeline of the day's
-events coloured by type or importance, and the title, description and timing of the event in progress
-or the next one.
+events, and the details of the event in progress or the next one. Two layouts share the same elements:
+horizontal, with the timeline running left to right under the time, and vertical, with the timeline
+climbing beside it.
 
-**Status:** design complete for the horizontal and vertical layouts, radial layout in design. No watch
-code yet.
+Status: in development; not in the Connect IQ store yet.
 
-## Design
+## Build
 
-- [`design/DESIGN.md`](design/DESIGN.md): the specification. Every value of the face is recorded
-  there.
-- [`design/demo/simulator.html`](design/demo/simulator.html): an interactive simulator. Download it and
-  open it in a browser to scrub through an example day, switch layouts and devices, and preview
-  always-on mode.
+```sh
+make build                     # the development build, with an example day, for the epix Pro (Gen 2) 47 mm
+make build EDITION=lite        # AgendaTime.prg, Lite
+make sideload                  # build for the watch connected by USB and copy it over
+make help                      # every target and variable
+```
 
-## Layouts
+What these need is in [Development](docs/development.md).
 
-| Layout | Arrangement |
-|:--|:--|
-| Horizontal (default) | time on top, the day running left to right, event details below |
-| Vertical | event details at the bottom; above them the time and the day running bottom to top |
-| Radial (draft) | the time and event details in the centre, the day around the edge on a dial |
+## More
+
+- [Devices](docs/devices.md): every supported watch, by screen, and why the others are left out.
+- [Fonts](docs/fonts.md): the typefaces, their licence and the sizes on every screen.
+- [Development](docs/development.md): build, sideload, test, the two editions and the layout.
+- [Design](design/DESIGN.md), the spec, and its
+  [interactive simulator](design/demo/simulator.html), the behavioral reference (open it in a
+  browser).
+- [Changelog](CHANGELOG.md).
