@@ -36,15 +36,18 @@ module Now {
         return System.getDisplayMode() == System.DISPLAY_MODE_OFF;
     }
 
+    // The events the watch has (AgendaStore).
     (:live :store)
     function events() as Array<AgendaEvent> {
-        return [] as Array<AgendaEvent>;
+        return AgendaEvent.listOf(AgendaStore.read());
     }
 
     // The development build shows the simulator's example day, every day, until there is a feed.
     (:live :dev)
     function events() as Array<AgendaEvent> {
-        return DemoDay.events(minutes() - minuteOfDay());
+        return FeedSchedule.url() != null
+            ? AgendaEvent.listOf(AgendaStore.read())
+            : DemoDay.events(minutes() - minuteOfDay());
     }
 
 }

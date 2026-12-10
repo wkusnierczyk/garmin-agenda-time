@@ -22,6 +22,7 @@ What these need is in [Development](docs/development.md).
 ## More
 
 - [Devices](docs/devices.md): every supported watch, by screen, and why the others are left out.
+- [Your calendar on the watch](docs/calendar.md): how the face gets your events.
 - [Settings](docs/settings.md): what can be changed, on the phone and on the watch.
 - [Fonts](docs/fonts.md): the typefaces, their licence and the sizes on every screen.
 - [Development](docs/development.md): build, sideload, test, the two editions and the layout.

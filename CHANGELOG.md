@@ -11,5 +11,7 @@ read `## X.Y.Z -- YYYY-MM-DD`, which `tools/release-notes.py` parses.
   Connect IQ 5 or newer.
 - The face: the time, the timeline with its event bars, and the info box, in the horizontal, the
   vertical and the gauge layout (the day around the bezel, fixed or rotating), with the simulator's always-on scene as a placeholder.
-- The development build, with an example day in place of a calendar.
+- The wearer's events, fetched every 15 minutes from a calendar feed: a script in their own Google
+  account.
+- The development build, with an example day until a calendar is set up.
 - Settings on the phone and on the watch, in every edition, and an About page.

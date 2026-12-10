@@ -1,10 +1,12 @@
 # Settings
 
 Every setting is changeable in the Connect IQ app on the phone and on the watch itself: hold the menu
-button on the watch face, then *Watch Face* and *Customize*. Both editions have them all.
+button on the watch face, then *Watch Face* and *Customize*. Both editions have them all. The one
+exception is the calendar's address, which is typed on the phone; the watch says how its updates do.
 
 | Setting | Values | Default |
 |:--|:--|:--|
+| Calendar address | the `https` address of your calendar feed ([how to set it up](calendar.md)) | none |
 | Layout | Horizontal, Vertical, Gauge | Horizontal |
 | Gauge | Fixed, the day; Rotating, now at 12 | Fixed |
 | Gauge day starts, ends | a whole hour, 0 to 23 and 1 to 24; for the fixed gauge | 7, 22 |

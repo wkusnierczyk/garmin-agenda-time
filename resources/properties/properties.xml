@@ -9,6 +9,7 @@
 
     <!-- The settings, in design/DESIGN.md section 10's order, with its defaults. A list is its
          index; a color is text, "#RRGGBB". source/utils/Settings.mc reads them. -->
+    <property id="feedUrl" type="string"></property>
     <property id="layout" type="number">0</property>
     <property id="gauge" type="number">0</property>
     <property id="dayStart" type="number">7</property>

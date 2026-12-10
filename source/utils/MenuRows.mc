@@ -18,6 +18,8 @@ module MenuRows {
     // Rows that open a page instead of changing a value.
     const COLORS = "colors";
     const ABOUT = "about";
+    // The row that says how the calendar feed does, and changes nothing.
+    const CALENDAR = "calendar";
 
     function main() as Array<String> {
         return ["layout", "gauge", "dayStart", "dayEnd", "twentyFour", "padHour", "hourTicks", "hourLabels", "eventInfo",

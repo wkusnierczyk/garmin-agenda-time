@@ -29,7 +29,7 @@ One source tree builds three apps, each with its own manifest, application id an
 | Manifest | `manifest-dev.xml` | `manifest.xml` | `manifest-premium.xml` |
 | Adds | `demo/`, `dev/`, `premium/source` | | `premium/source`, `premium/resources-base` |
 
-The development build is `make`'s default and is never published. Without a calendar it shows the
+The development build is `make`'s default and is never published. Without a calendar address it shows the
 design simulator's example day, every day, so that the face can be worn and looked at.
 
 `monkey.jungle` holds what they share and names no manifest, so it does not build alone. Code asks
@@ -50,6 +50,7 @@ file.
 | `design/` | the spec and its interactive simulator |
 | `source/` | the face; the arithmetic in `source/utils/`, its tests in `source/tests/` |
 | `premium/` | what only Premium has |
+| `feed/` | the calendar feed's script, which runs in the wearer's Google account |
 | `demo/`, `capture/` | the example day, and the frozen clock captures are built with |
 | `fonts/`, `resources-*/` | the typefaces, and the bitmap fonts for each screen |
 | `resources/` | strings, properties and drawables |

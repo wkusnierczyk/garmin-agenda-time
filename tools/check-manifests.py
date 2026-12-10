@@ -14,7 +14,8 @@ the API level and the rest exist three times. This is the check that the copies 
   - the versions may differ: each edition gets a new version on its own terms;
   - nothing else may. The name is @Strings.AppName in both, and Premium's comes from
     premium/resources-base;
-  - neither declares a permission: the face reads the clock and its own settings, no more.
+  - each asks for the two permissions the calendar feed needs, and no more: Background, to fetch
+    it, and Communications, for the web request.
 
 manifest.xml is the one to edit first; copy the change across. Pure Python, no SDK.
 """
@@ -58,7 +59,8 @@ print("\nMANIFESTS")
 for path, want in PINNED.items():
     got = application_id(texts[path])
     ok(got == want, f"{path} must carry its pinned application id {want}" + ('' if got == want else f", not {got}"))
-    ok('uses-permission' not in texts[path], f"{path} must ask for no permission")
+    asked = sorted(re.findall(r'uses-permission id="(\w+)"', texts[path]))
+    ok(asked == ['Background', 'Communications'], f"{path} must ask for Background and Communications alone (asks for {asked})")
 for jungle, manifest in JUNGLES.items():
     named = re.findall(r'^\s*project\.manifest\s*=\s*(\S+)', open(jungle, encoding='utf-8').read(), re.M)
     ok(named == [manifest], f"{jungle} must name {manifest}" + ('' if named == [manifest] else f", not {named}"))

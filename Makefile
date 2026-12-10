@@ -118,7 +118,7 @@ TEST_FLAGS   := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" --unit-test
 EXPORT_FLAGS := -e -r -w -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
 .PHONY: all build sim run test sideload export fonts font-sources check-fonts check-settings \
-        check check-manifests check-lite test-sideload \
+        check check-manifests check-lite test-sideload test-feed \
         clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
@@ -288,9 +288,14 @@ test-sideload:
 	@echo "Testing the device log step of sideload..."
 	@python3 tools/test-sideload.py
 
+## Test the calendar feed's script on made-up events (needs Node.js)
+test-feed:
+	@echo "Testing the calendar feed..."
+	@node tools/test-feed.js
+
 # Every check that needs no SDK, so it runs on a bare clone.
 ## Run the consistency checks: the manifests, the fonts, the settings, the tests of the tools, and the help
-check: check-manifests check-fonts check-settings test-sideload check-help
+check: check-manifests check-fonts check-settings test-sideload test-feed check-help
 
 ## Remove build output
 clean:

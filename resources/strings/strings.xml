@@ -11,6 +11,14 @@
     <string id="AppCommit">Unknown</string>
 
     <!-- The settings (design/DESIGN.md section 10): names and values, on the phone and the watch. -->
+    <string id="SettingFeedUrl">Calendar address</string>
+    <string id="FeedUrlPrompt">The https address of your calendar feed</string>
+    <string id="SettingCalendar">Calendar</string>
+    <string id="CalendarNone">Set its address on the phone</string>
+    <string id="CalendarWaiting">Waiting for the first update</string>
+    <string id="CalendarUpdated">Updated $1$</string>
+    <string id="CalendarNotFeed">Not a calendar feed, $1$</string>
+    <string id="CalendarError">Error $2$, $1$</string>
     <string id="SettingLayout">Layout</string>
     <string id="LayoutHorizontal">Horizontal</string>
     <string id="LayoutVertical">Vertical</string>

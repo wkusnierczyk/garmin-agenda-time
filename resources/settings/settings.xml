@@ -4,6 +4,9 @@
     <!-- The settings on the phone, in every edition: design/DESIGN.md section 10's, in its order. On
          the watch they are source/utils/MenuRows.mc's. A color is typed, "#RRGGBB"; what is no color
          reads as the default. tools/check-settings.py holds the three to each other. -->
+    <setting propertyKey="@Properties.feedUrl" title="@Strings.SettingFeedUrl" prompt="@Strings.FeedUrlPrompt">
+        <settingConfig type="url"/>
+    </setting>
     <setting propertyKey="@Properties.layout" title="@Strings.SettingLayout">
         <settingConfig type="list">
             <listEntry value="0">@Strings.LayoutHorizontal</listEntry>

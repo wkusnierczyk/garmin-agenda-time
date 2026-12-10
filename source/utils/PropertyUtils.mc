@@ -3,6 +3,7 @@ using Toybox.Application.Properties;
 import Toybox.Lang;
 
 
+(:background)
 module PropertyUtils {
 
     // Typed with Properties.ValueType, which is what Properties.getValue returns and

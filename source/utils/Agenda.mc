@@ -36,6 +36,16 @@ class AgendaEvent {
         description = description_;
     }
 
+    // The events of a feed's entries, as Feed.parse gives them.
+    static function listOf(entries as Array<Array>) as Array<AgendaEvent> {
+        var out = [] as Array<AgendaEvent>;
+        for (var i = 0; i < entries.size(); i++) {
+            var e = entries[i];
+            out.add(new AgendaEvent(e[0] as Number, e[1] as Number, e[2] as Number, e[3] as Number, e[4] as String, e[5] as String));
+        }
+        return out;
+    }
+
     function isPast(now as Number) as Boolean {
         return end <= now;
     }

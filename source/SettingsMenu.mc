@@ -1,5 +1,7 @@
 using Toybox.Application;
 using Toybox.Application.Properties;
+using Toybox.Time;
+using Toybox.Time.Gregorian;
 using Toybox.WatchUi;
 
 import Toybox.Lang;
@@ -16,6 +18,8 @@ module SettingsMenu {
 
     function build() as [WatchUi.Views, WatchUi.InputDelegates] {
         var menu = new SettingsPage(Application.loadResource(Rez.Strings.AppName) as String, MenuRows.main());
+        menu.addItem(new WatchUi.MenuItem(Application.loadResource(Rez.Strings.SettingCalendar) as String,
+            calendarText(FeedSchedule.url() != null, AgendaStore.status()), MenuRows.CALENDAR, null));
         menu.addItem(_item(Rez.Strings.SettingColors, Rez.Strings.SettingColorsMore, MenuRows.COLORS));
         menu.addItem(_item(Rez.Strings.AboutTitle, Rez.Strings.AboutMore, MenuRows.ABOUT));
         return [menu, new SettingsPageDelegate(menu)];
@@ -38,6 +42,23 @@ module SettingsMenu {
             default:
                 return colorText(value);
         }
+    }
+
+    // How the calendar feed does: its address is typed on the phone, the one setting the watch cannot
+    // change. status is AgendaStore's.
+    function calendarText(set as Boolean, status as Array<Number>?) as String {
+        if (!set) {
+            return Application.loadResource(Rez.Strings.CalendarNone) as String;
+        }
+        if (status == null) {
+            return Application.loadResource(Rez.Strings.CalendarWaiting) as String;
+        }
+        var info = Gregorian.info(new Time.Moment(status[0] * 60), Time.FORMAT_SHORT);
+        var at = info.hour.format("%02d") + ":" + info.min.format("%02d");
+        var text = status[1] == 200
+            ? Rez.Strings.CalendarUpdated
+            : (status[1] == AgendaStore.NOT_A_FEED ? Rez.Strings.CalendarNotFeed : Rez.Strings.CalendarError);
+        return Lang.format(Application.loadResource(text) as String, [at, status[1]]);
     }
 
     function hourText(hour as Number) as String {
@@ -178,6 +199,9 @@ class SettingsPageDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var key = item.getId() as String;
+        if (key.equals(MenuRows.CALENDAR)) {
+            return;
+        }
         var page = SettingsMenu.pageFor(key);
         if (page != null) {
             WatchUi.pushView(page[0], page[1], WatchUi.SLIDE_LEFT);
