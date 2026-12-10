@@ -1,0 +1,32 @@
+<resources>
+
+    <!-- Written by tools/make-fonts.py (make fonts). -->
+    <fonts>
+        <font id="HourH" filename="HourH-59.fnt" antialias="true"/>
+        <font id="HourV" filename="HourV-55.fnt" antialias="true"/>
+        <font id="HourG" filename="HourG-55.fnt" antialias="true"/>
+        <font id="HourV12" filename="HourV12-43.fnt" antialias="true"/>
+        <font id="MinuteH" filename="MinuteH-59.fnt" antialias="true"/>
+        <font id="MinuteV" filename="MinuteV-55.fnt" antialias="true"/>
+        <font id="MinuteG" filename="MinuteG-55.fnt" antialias="true"/>
+        <font id="MinuteV12" filename="MinuteV12-43.fnt" antialias="true"/>
+        <font id="MeridiemH" filename="MeridiemH-20.fnt" antialias="true"/>
+        <font id="MeridiemV" filename="MeridiemV-15.fnt" antialias="true"/>
+        <font id="MeridiemG" filename="MeridiemG-19.fnt" antialias="true"/>
+        <font id="TitleH" filename="TitleH-25.fnt" antialias="true"/>
+        <font id="TitleV" filename="TitleV-20.fnt" antialias="true"/>
+        <font id="TitleG" filename="TitleG-20.fnt" antialias="true"/>
+        <font id="RowH" filename="RowH-19.fnt" antialias="true"/>
+        <font id="RowV" filename="RowV-15.fnt" antialias="true"/>
+        <font id="RowG" filename="RowG-15.fnt" antialias="true"/>
+        <font id="HourLabel" filename="HourLabel-11.fnt" antialias="true"/>
+        <font id="AlwaysOnH" filename="AlwaysOnH-59.fnt" antialias="true"/>
+        <font id="AlwaysOnV" filename="AlwaysOnV-55.fnt" antialias="true"/>
+        <font id="AlwaysOnG" filename="AlwaysOnG-55.fnt" antialias="true"/>
+        <font id="AlwaysOnV12" filename="AlwaysOnV12-43.fnt" antialias="true"/>
+        <font id="AlwaysOnMeridiemH" filename="AlwaysOnMeridiemH-20.fnt" antialias="true"/>
+        <font id="AlwaysOnMeridiemV" filename="AlwaysOnMeridiemV-15.fnt" antialias="true"/>
+        <font id="AlwaysOnMeridiemG" filename="AlwaysOnMeridiemG-19.fnt" antialias="true"/>
+    </fonts>
+
+</resources>
