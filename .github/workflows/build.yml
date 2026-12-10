@@ -1,0 +1,143 @@
+name: build
+
+# Adapted from Heartrate Time's, whose comments say more on each trap.
+on:
+  push:
+    branches: [main, 'dev-*']
+  pull_request:
+
+# Read the repository; the container jobs add packages: read, to pull the private tester image.
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: consistency checks
+    runs-on: ubuntu-latest
+    steps:
+      # Pinned to a commit, with its release after it: a tag can be moved. lfs, since without it the
+      # images and fonts are pointer files, which monkeyc compiles without a word.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          lfs: true
+      # Every check that needs no SDK: Python, sh, perl and Node.js, which the runner carries.
+      - name: Consistency checks
+        run: make check
+      # make help must work with no SDK, and this runner has none.
+      - name: Make help
+        run: make help
+
+  build:
+    name: build and export
+    runs-on: ubuntu-latest
+    # Not for a fork's pull request, which cannot pull the private image.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      packages: read
+    container:
+      # Private: the package has to grant this repository read access (docs/development.md).
+      image: ghcr.io/wkusnierczyk/connectiq-tester@sha256:43c0f915cf5dbb721c87dabf36bcb0109ce33d42414e05c9472b53bc0b14914e  # 9.3.0-2026-11-16
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Install make, git, git-lfs and python3
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends make git git-lfs python3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          lfs: true
+      # monkeyc takes any key: a throwaway one signs, and the real one stays out of this workflow.
+      - name: Generate a throwaway signing key
+        run: |
+          openssl genrsa -out /tmp/ci_key.pem 4096
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in /tmp/ci_key.pem -out /tmp/ci_key -nocrypt
+      # HOME, since the image keeps the device definitions in /root and a container job runs with
+      # another. The device list goes into a variable first: read straight into the loop, a failure to
+      # list them would build nothing and pass. The builds are counted for the same reason.
+      - name: Build every edition, and its capture build, for one product per device family
+        shell: bash
+        env:
+          HOME: /root
+        run: |
+          devices=$(python3 tools/ci-devices.py)
+          test -n "$devices" || { echo "::error::no device families resolved"; exit 1; }
+          mkdir -p bin
+          status=0
+          built=0
+          while read -r family device; do
+            for edition in lite premium dev; do
+              echo "::group::$edition -- $family -- $device"
+              make build EDITION="$edition" DEVICE="$device" SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key \
+                         OUTPUT="bin/$edition-$device.prg" </dev/null ||
+                { echo "::error::build failed for $edition on $device ($family)"; status=1; }
+              built=$((built + 1))
+              echo "::endgroup::"
+            done
+          done <<< "$devices"
+          expected=$(( $(echo "$devices" | wc -l) * 3 ))
+          test "$built" -eq "$expected" || { echo "::error::$built builds ran, not $expected"; status=1; }
+          /connectiq/bin/monkeyc -w -y /tmp/ci_key -d epix2pro47mm -f "monkey.jungle;graphics.jungle;lite.jungle" \
+            -o bin/capture.prg || { echo "::error::the capture build failed"; status=1; }
+          exit $status
+      - name: Check that Lite does not depend on Premium's files
+        shell: bash
+        env:
+          HOME: /root
+        run: make check-lite DEVICE=epix2pro47mm SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+      # Every product the manifest names, which nothing else builds before a release.
+      - name: Export the store bundle of each edition
+        shell: bash
+        env:
+          HOME: /root
+        run: |
+          make export EDITION=lite SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+          make export EDITION=premium SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+          ls -l export/*.iq
+
+  test:
+    name: unit tests (${{ matrix.edition }}, ${{ matrix.device }})
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [lite, premium, dev]
+        # The reference, and a rectangular screen, whose layout takes paths of its own.
+        device: [epix2pro47mm, venux1]
+    # A hung monkeydo says nothing and never returns.
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/wkusnierczyk/connectiq-tester@sha256:43c0f915cf5dbb721c87dabf36bcb0109ce33d42414e05c9472b53bc0b14914e  # 9.3.0-2026-11-16
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      # netcat and pgrep (procps) for tools/sim.sh, xauth for xvfb-run.
+      - name: Install what make test needs
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends make git git-lfs netcat-openbsd procps xvfb xauth
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          lfs: true
+      - name: Generate a throwaway signing key
+        run: |
+          openssl genrsa -out /tmp/ci_key.pem 4096
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in /tmp/ci_key.pem -out /tmp/ci_key -nocrypt
+      - name: Run the unit tests
+        shell: bash
+        timeout-minutes: 10
+        env:
+          HOME: /root
+        run: |
+          xvfb-run -a make test EDITION=${{ matrix.edition }} DEVICE=${{ matrix.device }} \
+                                SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+      - name: The simulator's output
+        if: failure()
+        run: cat /tmp/connectiq-simulator.log || true

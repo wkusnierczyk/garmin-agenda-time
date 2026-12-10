@@ -43,6 +43,14 @@ file.
 `source/Now.mc` is the one place the face reads the clock, the power mode and the events, and
 `capture/Now.mc` takes its place, with the moment in `capture/Frame.mc`.
 
+## CI
+
+`.github/workflows/build.yml` runs on every pull request and on pushes to `main` and the release
+branches: the consistency checks; every edition built for one product per screen, the capture build,
+`make check-lite` and both store bundles; and each edition's unit tests on a round and a rectangular
+watch. The builds and tests run in a private container image, whose package settings have to grant this
+repository read access, once.
+
 ## Layout
 
 | Path | What it is |
