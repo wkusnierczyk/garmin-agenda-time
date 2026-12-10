@@ -9,3 +9,6 @@ read `## X.Y.Z -- YYYY-MM-DD`, which `tools/release-notes.py` parses.
 
 - The project: two editions, Lite and Premium, from one source tree, for every AMOLED watch on
   Connect IQ 5 or newer.
+- The face: the time, the timeline with its event bars, and the info box, in the horizontal and the
+  vertical layout, with the simulator's always-on scene as a placeholder.
+- The development build, with an example day in place of a calendar.

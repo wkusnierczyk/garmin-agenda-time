@@ -25,5 +25,6 @@ Every AMOLED watch on Connect IQ 5 or newer: 54 products, round and rectangular.
 
 ## Changing the list
 
-Edit `manifest.xml`, copy the change to `manifest-premium.xml` (`make check-manifests`), and download
-the new products' definitions in the SDK manager.
+Edit `manifest.xml`, copy the change to `manifest-premium.xml` and `manifest-dev.xml` (`make check-manifests`), and download
+the new products' definitions in the SDK manager. A screen not in the table needs its fonts: add it to
+`SCREENS` in `tools/make-fonts.py` and run `make fonts`.

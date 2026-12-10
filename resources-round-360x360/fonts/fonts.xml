@@ -1,0 +1,25 @@
+<resources>
+
+    <!-- Written by tools/make-fonts.py (make fonts). -->
+    <fonts>
+        <font id="HourH" filename="HourH-51.fnt" antialias="true"/>
+        <font id="HourV" filename="HourV-46.fnt" antialias="true"/>
+        <font id="HourV12" filename="HourV12-37.fnt" antialias="true"/>
+        <font id="MinuteH" filename="MinuteH-51.fnt" antialias="true"/>
+        <font id="MinuteV" filename="MinuteV-46.fnt" antialias="true"/>
+        <font id="MinuteV12" filename="MinuteV12-37.fnt" antialias="true"/>
+        <font id="MeridiemH" filename="MeridiemH-17.fnt" antialias="true"/>
+        <font id="MeridiemV" filename="MeridiemV-13.fnt" antialias="true"/>
+        <font id="TitleH" filename="TitleH-21.fnt" antialias="true"/>
+        <font id="TitleV" filename="TitleV-17.fnt" antialias="true"/>
+        <font id="RowH" filename="RowH-17.fnt" antialias="true"/>
+        <font id="RowV" filename="RowV-13.fnt" antialias="true"/>
+        <font id="HourLabel" filename="HourLabel-10.fnt" antialias="true"/>
+        <font id="AlwaysOnH" filename="AlwaysOnH-51.fnt" antialias="true"/>
+        <font id="AlwaysOnV" filename="AlwaysOnV-46.fnt" antialias="true"/>
+        <font id="AlwaysOnV12" filename="AlwaysOnV12-37.fnt" antialias="true"/>
+        <font id="AlwaysOnMeridiemH" filename="AlwaysOnMeridiemH-17.fnt" antialias="true"/>
+        <font id="AlwaysOnMeridiemV" filename="AlwaysOnMeridiemV-13.fnt" antialias="true"/>
+    </fonts>
+
+</resources>

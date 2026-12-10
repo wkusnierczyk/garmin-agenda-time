@@ -10,9 +10,10 @@ Status: in development; not in the Connect IQ store yet.
 ## Build
 
 ```sh
-make build      # AgendaTime.prg, Lite, for the epix Pro (Gen 2) 47 mm
-make sideload   # build for the watch connected by USB and copy it over
-make help       # every target and variable
+make build                     # the development build, with an example day, for the epix Pro (Gen 2) 47 mm
+make build EDITION=lite        # AgendaTime.prg, Lite
+make sideload                  # build for the watch connected by USB and copy it over
+make help                      # every target and variable
 ```
 
 What these need is in [Development](docs/development.md).
@@ -20,6 +21,7 @@ What these need is in [Development](docs/development.md).
 ## More
 
 - [Devices](docs/devices.md): every supported watch, by screen, and why the others are left out.
+- [Fonts](docs/fonts.md): the typefaces, their licence and the sizes on every screen.
 - [Development](docs/development.md): build, sideload, test, the two editions and the layout.
 - [Design](design/DESIGN.md), the spec, and its
   [interactive simulator](design/demo/simulator.html), the behavioral reference (open it in a

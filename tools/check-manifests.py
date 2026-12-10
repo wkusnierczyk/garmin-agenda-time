@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Check the two edition manifests against each other and against their pinned ids.
+"""Check the editions' manifests against each other and against their pinned ids.
 
-manifest.xml is Lite's and manifest-premium.xml is Premium's. Each edition's jungle names
+manifest.xml is Lite's, manifest-premium.xml Premium's and manifest-dev.xml the development
+build's. Each edition's jungle names
 one, because monkeyc will not set project.manifest twice in one build, so the product list,
-the API level and the rest exist twice. This is the check that the copies have not drifted:
+the API level and the rest exist three times. This is the check that the copies have not drifted:
 
   - each manifest carries the application id PINNED here. The store and the watch know an app
     by that id alone, so an id swapped between the editions would publish the paid edition
@@ -25,11 +26,13 @@ from manifest_id import application_id
 
 LITE = 'manifest.xml'
 PREMIUM = 'manifest-premium.xml'
+DEV = 'manifest-dev.xml'
 PINNED = {
     LITE: '2a57a6a3-fcd6-40a5-bbf4-521a7c043318',
     PREMIUM: 'c2fb7ec6-36bb-4a94-becf-43ab91efe664',
+    DEV: 'cf425086-aba4-4660-af50-64eedc59c52a',
 }
-JUNGLES = {'lite.jungle': LITE, 'premium.jungle': PREMIUM}
+JUNGLES = {'lite.jungle': LITE, 'premium.jungle': PREMIUM, 'dev.jungle': DEV}
 
 fail = []
 
@@ -60,11 +63,12 @@ for jungle, manifest in JUNGLES.items():
     named = re.findall(r'^\s*project\.manifest\s*=\s*(\S+)', open(jungle, encoding='utf-8').read(), re.M)
     ok(named == [manifest], f"{jungle} must name {manifest}" + ('' if named == [manifest] else f", not {named}"))
 
-lite, premium = shared(texts[LITE]), shared(texts[PREMIUM])
-ok(lite == premium, f"{PREMIUM} must match {LITE} in everything but id and version")
-if lite != premium:
-    sys.stdout.writelines(difflib.unified_diff(
-        lite.splitlines(keepends=True), premium.splitlines(keepends=True), fromfile=LITE, tofile=PREMIUM))
+for path in (PREMIUM, DEV):
+    lite, other = shared(texts[LITE]), shared(texts[path])
+    ok(lite == other, f"{path} must match {LITE} in everything but id and version")
+    if lite != other:
+        sys.stdout.writelines(difflib.unified_diff(
+            lite.splitlines(keepends=True), other.splitlines(keepends=True), fromfile=LITE, tofile=path))
 
 print(f"\n{'ALL CONSISTENT' if not fail else f'{len(fail)} PROBLEM(S)'}\n")
 sys.exit(1 if fail else 0)

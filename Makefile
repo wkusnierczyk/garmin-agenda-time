@@ -19,13 +19,13 @@ DEV_KEY  ?= $(if $(MAIN_CHECKOUT),$(MAIN_CHECKOUT),.)/../garmin-keys/developer_k
 DEVICE   ?= epix2pro47mm
 
 # Which edition. It picks the jungle, the manifest (and so the application id) and the output
-# name, so the two never overwrite each other. Lite is the default, so a slip never builds the
-# paid one. From the command line only: an EDITION exported in the shell would otherwise
+# name, so they never overwrite each other. The development build, with the example day, is the
+# default, so a slip never builds a store edition. From the command line only: an EDITION exported in the shell would otherwise
 # silently build another app.
-## lite, the free edition, or premium, the paid one
-EDITION ?= lite
+## dev, the development build, lite, the free edition, or premium, the paid one
+EDITION ?= dev
 ifneq ($(findstring environment,$(origin EDITION)),)
-  override EDITION := lite
+  override EDITION := dev
 endif
 ifeq ($(EDITION),lite)
   MANIFEST := manifest.xml
@@ -33,8 +33,11 @@ ifeq ($(EDITION),lite)
 else ifeq ($(EDITION),premium)
   MANIFEST := manifest-premium.xml
   APP := AgendaTimePremium
+else ifeq ($(EDITION),dev)
+  MANIFEST := manifest-dev.xml
+  APP := AgendaTimeDev
 else
-  $(error EDITION must be lite or premium, not "$(EDITION)")
+  $(error EDITION must be lite, premium or dev, not "$(EDITION)")
 endif
 # The edition's jungle comes last, always: it appends its exclusions (monkey.jungle).
 JUNGLES := monkey.jungle;$(EDITION).jungle
@@ -114,7 +117,7 @@ BUILD_FLAGS  := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" $(if $(RELEASE),
 TEST_FLAGS   := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" --unit-test
 EXPORT_FLAGS := -e -r -w -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
-.PHONY: all build sim run test sideload export \
+.PHONY: all build sim run test sideload export fonts font-sources check-fonts \
         check check-manifests check-lite test-sideload \
         clean help check-help
 
@@ -212,6 +215,7 @@ EXPORT_STATUS := __monkeyc_status__:
 ## Build the signed .iq store bundle for EDITION [EDITION DEV_KEY EXPORT_DIR]
 export:
 	@test -n "$(APP_VERSION)" || { echo "No MAJOR.MINOR.PATCH application version found in $(MANIFEST)."; exit 1; }
+	@test "$(EDITION)" != dev || { echo "The development build has no store listing: pass EDITION=lite or EDITION=premium."; exit 1; }
 	@python3 tools/check-manifests.py >/dev/null || { \
 	  echo "The manifests fail make check-manifests: run it for the details."; exit 1; }
 	$(require_sdk)
@@ -228,7 +232,41 @@ export:
 	@mv "$(EXPORT_STAGE)/$(APP).iq" "$(EXPORT)"
 	@echo "Export complete: $(EXPORT)"
 
-## Check that the two manifests carry their pinned ids and agree on everything else
+# The fonts: tools/make-fonts.py works every screen's sizes out of the design's rules and drives
+# ttf2bmp, which does not come with the SDK; docs/fonts.md says where it comes from.
+TTF2BMP_VERSION := 0.3.0
+# The typefaces, from Google Fonts at pinned commits, held to their SHA-256.
+UBUNTU_COMMIT := bed55e0de5cfa8f5fb94f9a1f49409b5ec504469
+UBUNTU_MONO_COMMIT := 79132b42557cd4a2e1c222b2c79e2afd69a5206b
+GOOGLE_FONTS := https://raw.githubusercontent.com/google/fonts
+
+## Download the typefaces and their licence again, at the pinned commits
+font-sources:
+	@tmp=$$(mktemp -d) || exit 1; trap 'rm -rf "$$tmp"' EXIT; \
+	for f in Ubuntu-Bold.ttf Ubuntu-Medium.ttf Ubuntu-Regular.ttf Ubuntu-Light.ttf UFL.txt; do \
+	  curl -fsSL -o "$$tmp/$$f" "$(GOOGLE_FONTS)/$(UBUNTU_COMMIT)/ufl/ubuntu/$$f" || { echo "Download failed: $$f"; exit 1; }; done; \
+	curl -fsSL -o "$$tmp/UbuntuMono-Regular.ttf" "$(GOOGLE_FONTS)/$(UBUNTU_MONO_COMMIT)/ufl/ubuntumono/UbuntuMono-Regular.ttf" || { echo "Download failed."; exit 1; }; \
+	for f in "$$tmp"/*.ttf; do \
+	  grep -q "^$$(openssl dgst -sha256 "$$f" | sed 's/.* //')  fonts/$$(basename "$$f")$$" fonts.sha256 || { \
+	    echo "$$(basename "$$f") is not the file fonts.sha256 records."; exit 1; }; done; \
+	mv "$$tmp"/*.ttf "$$tmp"/UFL.txt fonts/
+	@echo "fonts/ holds Google Fonts' files at the pinned commits."
+
+## Regenerate the bitmap fonts, fonts.sha256 and docs/fonts.md's size table (needs ttf2bmp)
+fonts:
+	@have=$$(ttf2bmp --version 2>/dev/null | head -n 1 | sed -nE 's/.*[ v]([0-9]+\.[0-9]+\.[0-9]+).*/\1/p'); \
+	test "$$(printf '%s\n' "$$have" "$(TTF2BMP_VERSION)" | sort -V | head -n 1)" = "$(TTF2BMP_VERSION)" || { \
+	  echo "make fonts needs ttf2bmp $(TTF2BMP_VERSION) or newer on PATH; found $${have:-none} (docs/fonts.md)."; exit 1; }
+	@echo "Making the fonts..."
+	@python3 tools/make-fonts.py
+
+# Pure Python, no SDK and no font tools, so it runs on a bare clone (with Git LFS).
+## Check that the fonts are the design's sizes and agree with their configuration and docs/fonts.md
+check-fonts:
+	@echo "Checking the fonts..."
+	@python3 tools/make-fonts.py --check
+
+## Check that the manifests carry their pinned ids and agree on everything else
 check-manifests:
 	@echo "Checking the manifests..."
 	@python3 tools/check-manifests.py
@@ -246,13 +284,13 @@ test-sideload:
 	@python3 tools/test-sideload.py
 
 # Every check that needs no SDK, so it runs on a bare clone.
-## Run the consistency checks: the manifests, the tests of the tools, and the help
-check: check-manifests test-sideload check-help
+## Run the consistency checks: the manifests, the fonts, the tests of the tools, and the help
+check: check-manifests check-fonts test-sideload check-help
 
 ## Remove build output
 clean:
 	@rm -rf AgendaTime*.prg AgendaTime*-settings.json test_build* *.debug.xml gen/ internal-mir/ external-mir/ export/ bin/ \
-	  lite/resources-stamp premium/resources-stamp
+	  lite/resources-stamp premium/resources-stamp dev/resources-stamp
 	@echo "Clean complete."
 
 ## List the targets and the variables

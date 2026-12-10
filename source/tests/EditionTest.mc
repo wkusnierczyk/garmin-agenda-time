@@ -15,9 +15,16 @@ function liteIsNotPremium(logger as Test.Logger) as Boolean {
 }
 
 
-(:test :premium)
+(:test :premium :store)
 function premiumIsPremium(logger as Test.Logger) as Boolean {
     Test.assertMessage(Edition.isPremium(), "the Premium build is always Premium");
     Test.assertEqualMessage(Application.loadResource(Rez.Strings.AppName), "Agenda Time Premium", "Premium's name");
+    return true;
+}
+
+
+(:test :dev)
+function theDevelopmentBuildIsNeither(logger as Test.Logger) as Boolean {
+    Test.assertEqualMessage(Application.loadResource(Rez.Strings.AppName), "Agenda Time Dev", "its own name");
     return true;
 }
