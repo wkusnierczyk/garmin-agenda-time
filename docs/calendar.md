@@ -10,10 +10,11 @@ has no server and sends them nowhere.
 1. Open [script.google.com](https://script.google.com), make a new project, and replace what is in
    `Code.gs` with [`feed/Code.gs`](../feed/Code.gs).
 2. In *Project Settings*, add a **script property** `KEY` with a long random text of letters and digits
-   only: a password for the feed. To show calendars other than your default one, add `CALENDARS` with their ids, separated by
-   commas.
+   only: a password for the feed. To show calendars other than your default one, add `CALENDARS` with
+   their ids, separated by commas.
 3. *Deploy*, *New deployment*, type *Web app*: **execute as** yourself, **who has access** anyone. The
-   watch cannot sign in to Google, so the key is what keeps others out.
+   watch cannot sign in to Google, so the key is what keeps others out. Google warns that it has not
+   verified the app, which is your own script: *Advanced*, *Go to …*, *Allow*.
 4. Copy the web app's address, which ends in `/exec`, and add your key: `.../exec?key=YOUR-KEY`. In a
    browser it shows your events as JSON.
 5. In the Connect IQ app, open Agenda Time's settings and paste it as **Calendar address**.
@@ -21,6 +22,20 @@ has no server and sends them nowhere.
 Anyone with the whole address can read these events, so keep it to yourself; it is stored with the
 face's settings. To shut it, change `KEY`
 or delete the deployment.
+
+### If Google blocks the script
+
+An account in Google's [Advanced Protection Program](https://support.google.com/accounts/answer/7539956)
+may refuse the script ("Access blocked", `policy_enforced`), and so may a work or school account. Leave
+the protection on, and run the script in a second, ordinary Google account that can only read the
+calendar:
+
+1. In Google Calendar, signed in to your own account: the calendar's *Settings and sharing*, *Shared
+   with*, *Add people and groups*, the second account's address, with *See event details*.
+2. Signed in to the second account, click the link in the email this sends. Without that the script
+   does not find the calendar.
+3. Set the script up as above in the second account, with `CALENDARS` set to your own account's address,
+   which is the id of its main calendar.
 
 ## What is shown
 

@@ -59,6 +59,16 @@ const tests = {
     assert.strictEqual(starts.filter((s) => s >= at('15:00') / 60000).length, 20);
     assert.strictEqual(starts[0], at('20:00', '09') / 60000);
   },
+  "an invitation is declined by the calendar's own answer, not the answer of the account that reads it"() {
+    const declined = (mine, owner) => script.plain({ getId: () => 'x', getStartTime: () => NOW, getEndTime: () => NOW,
+      isAllDayEvent: () => false, getMyStatus: () => mine, getEventType: () => 'DEFAULT', getColor: () => '', getGuestList: () => [],
+      getTitle: () => '', getDescription: () => '', getLocation: () => '',
+      getGuestByEmail: (id) => (id === 'me@x' && owner ? { getGuestStatus: () => owner } : null) }, 'me@x').declined;
+    assert.strictEqual(declined('YES', 'NO'), true);
+    assert.strictEqual(declined('NO', 'YES'), false);
+    assert.strictEqual(declined('NO', null), true);
+    assert.strictEqual(declined('OWNER', null), false);
+  },
   'a calendar that does not exist is an error, not an empty day'() {
     script.PropertiesService = { getScriptProperties: () => ({ getProperty: (n) => ({ KEY: 'k', CALENDARS: 'a@x, typo@x' })[n] }) };
     script.ContentService = { MimeType: { JSON: 'json' }, createTextOutput: (text) => ({ text, setMimeType() { return this; } }) };
