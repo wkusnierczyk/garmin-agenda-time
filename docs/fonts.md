@@ -57,7 +57,8 @@ The always-on time is an outline 1.2 pixels wide on every screen.
 
 An event's title and description can hold Latin (every European language's), Greek and Cyrillic
 letters, and common punctuation. Symbols outside those, emoji among them, are left out of the text; a
-text in another script is drawn in the watch's own font.
+text in another script is drawn in the watch's own font, if the watch has one for it: that depends on its
+language and region, and a watch without one shows a mark in place of each character.
 
 ## Regenerating
 

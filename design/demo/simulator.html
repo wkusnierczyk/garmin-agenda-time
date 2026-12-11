@@ -435,8 +435,8 @@ function draw(){
     // bt is the bar's top (smaller u); with time running up, a bar grows upward from its start
     if(T.thickMode==="scale"){bh=Math.max(Math.abs(uE-uS),T.minThick*s);bt=flipU?uS-bh:uS}
     else{bh=clamp(T.minThick+dur/60*T.thickPerHour,T.minThick,T.maxThick)*s;bt=T.anchor==="hang"?(flipU?uS-bh:uS):uS-bh/2}
-    const v0=dotR+T.gap*s+e.lane*T.laneStep*s;
-    const len=Math.max(4*s,vRight-v0);
+    const v0=Math.min(dotR+T.gap*s+e.lane*T.laneStep*s,vRight-4*s); // a deep lane stops 4 px short of the bars' end
+    const len=vRight-v0;
     const r=Math.min(T.radius*s,bh/2);
     const box=Rc(bt,v0,bh,len);
     if(aod){

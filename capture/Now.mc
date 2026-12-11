@@ -16,6 +16,14 @@ module Now {
         return Frame.MINUTE_OF_DAY;
     }
 
+    function localMinute(minutes as Number) as Number {
+        return (minutes - MIDNIGHT + 1440) % 1440;
+    }
+
+    function nextMidnight(now as Number, minuteOfDay as Number) as Number {
+        return MIDNIGHT + 1440;
+    }
+
     function isLowPower(asleep as Boolean) as Boolean {
         return Frame.ALWAYS_ON;
     }
@@ -25,7 +33,10 @@ module Now {
     }
 
     function events() as Array<AgendaEvent> {
-        return Frame.EVENTS ? DemoDay.events(MIDNIGHT) : [] as Array<AgendaEvent>;
+        if (!Frame.EVENTS) {
+            return [] as Array<AgendaEvent>;
+        }
+        return Frame.FULL ? DemoDay.full(MIDNIGHT) : DemoDay.events(MIDNIGHT);
     }
 
 }

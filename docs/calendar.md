@@ -9,8 +9,8 @@ has no server and sends them nowhere.
 
 1. Open [script.google.com](https://script.google.com), make a new project, and replace what is in
    `Code.gs` with [`feed/Code.gs`](../feed/Code.gs).
-2. In *Project Settings*, add a **script property** `KEY` with a long random text: a password for the
-   feed. To show calendars other than your default one, add `CALENDARS` with their ids, separated by
+2. In *Project Settings*, add a **script property** `KEY` with a long random text of letters and digits
+   only: a password for the feed. To show calendars other than your default one, add `CALENDARS` with their ids, separated by
    commas.
 3. *Deploy*, *New deployment*, type *Web app*: **execute as** yourself, **who has access** anyone. The
    watch cannot sign in to Google, so the key is what keeps others out.
@@ -24,7 +24,8 @@ or delete the deployment.
 
 ## What is shown
 
-Today's and tomorrow's events, 24 at the most, without all-day and declined ones. The script decides
+The events from a day ago to the end of tomorrow, 24 at the most, without all-day and declined ones; of
+more, the ones that have ended are left out first. The script decides
 each event's type and importance:
 
 - **Type:** by the words of the title (`TYPE_RULES` in the script, to change to your own), then a focus
@@ -34,7 +35,7 @@ each event's type and importance:
 
 ## When it is updated
 
-The watch asks every 15 minutes, through the phone, so the phone has to be near and online. When it is
+The watch asks every 15 minutes, and within five of a change of address, through the phone, so the phone has to be near and online. When it is
 not, the face keeps the events it has. *Calendar* in the watch's settings says when the last request
 was made and how it ended. A negative error is Connect IQ's:
 [what each means](https://developer.garmin.com/connect-iq/api-docs/Toybox/Communications.html).

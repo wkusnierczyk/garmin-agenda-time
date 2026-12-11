@@ -19,7 +19,7 @@ treat a provisional answer as settled.
 
 - **Display type**: AMOLED only for now (`docs/devices.md`); MIP is #11.
 - **Reference watch**: the epix Pro (Gen 2) 47 mm, `epix2pro47mm`, the `Makefile`'s `DEVICE`.
-- **Layouts**: horizontal and vertical. Radial (`design/DESIGN.md` §14) is a draft: do not build it
+- **Layouts**: horizontal, vertical and gauge (`design/DESIGN.md` §15, whose values are proposals). Radial (`design/DESIGN.md` §14) is a draft: do not build it
   until the owner settles it (#12).
 
 ## Face-specific rules

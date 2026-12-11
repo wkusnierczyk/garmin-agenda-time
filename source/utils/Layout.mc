@@ -162,9 +162,10 @@ class Layout {
         return lineStart + share * (lineEnd - lineStart);
     }
 
-    // A lane's start, from the line: each lane 4 % farther out than the one before (5.4).
+    // A lane's start, from the line: each lane 4 % farther out than the one before, and never less than
+    // 4 px before the bars' end (5.4).
     function laneStart(lane as Number) as Float {
-        return (0.02f + 0.04f * lane) * 454.0f * scale;
+        return _min((0.02f + 0.04f * lane) * 454.0f * scale, barEnd - 4.0f * scale);
     }
 
     // An event's bar on the screen, as [x, y, width, height], between two times relative to now. At
@@ -173,7 +174,7 @@ class Layout {
         var start = along(from);
         var thick = _max((along(to) - start).abs().toFloat(), 0.005f * 454.0f * scale);
         var near = laneStart(lane);
-        var length = _max(4.0f * scale, barEnd - near);
+        var length = barEnd - near;
         if (kind == VERTICAL) {
             return [lineAt + near, start - thick, length, thick];
         }

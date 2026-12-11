@@ -1,4 +1,4 @@
-# A capture build: the face on a frozen moment with the example day, for make graphics. Between
+# A capture build: the face on a frozen moment with the example day, for captures and for the device gate. Between
 # monkey.jungle and the edition's jungle, which stays last:
 #
 #   monkeyc -f "monkey.jungle;graphics.jungle;lite.jungle" ...

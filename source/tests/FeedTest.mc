@@ -92,6 +92,25 @@ class FeedTest {
         return true;
     }
 
+    // Another address starts from nothing, texts included.
+    (:test)
+    static function anotherAddressForgetsTheOldOnesEvents(logger as Test.Logger) as Boolean {
+        AgendaStore.restart("https://a.example/feed");
+        AgendaStore.write(Feed.parse(answer(many(5, "x"))) as Array<Array>);
+        AgendaStore.setStatus(200);
+        Test.assertMessage(AgendaStore.isFrom("https://a.example/feed"), "the address the events came from");
+        Test.assertMessage(!AgendaStore.isFrom("https://b.example/feed"), "not another");
+        AgendaStore.restart("https://b.example/feed");
+        Test.assertEqual(AgendaStore.read().size(), 0);
+        Test.assertMessage(AgendaStore.status() == null, "no status");
+        for (var i = 0; i < 12; i++) {
+            Test.assertMessage(Storage.getValue(AgendaStore.key(0, i)) == null && Storage.getValue(AgendaStore.key(1, i)) == null, "key " + i);
+        }
+        AgendaStore.restart(null);
+        Test.assertMessage(!AgendaStore.hasSource(), "no address");
+        return true;
+    }
+
     (:test)
     static function theMenuSaysHowTheFeedDoes(logger as Test.Logger) as Boolean {
         Test.assertEqual(SettingsMenu.calendarText(false, null), "Set its address on the phone");

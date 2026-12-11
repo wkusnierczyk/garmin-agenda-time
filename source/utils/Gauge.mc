@@ -85,61 +85,54 @@ class Gauge {
         return cy - radius * Math.cos(angle_).toFloat();
     }
 
+    // A quarter of a circle at each corner, in three points: how far each is from the corner's middle,
+    // outwards and onwards, in corners' radii. The first quarter goes from backwards to outwards, and
+    // each starts where the one before ended.
+    private static const OUTWARDS = [0.0f, 0.7071f, 1.0f, 0.7071f, 0.0f, -0.7071f, -1.0f, -0.7071f, 0.0f] as Array<Float>;
+    private static const ONWARDS = [-1.0f, -0.7071f, 0.0f, 0.7071f, 1.0f, 0.7071f, 0.0f, -0.7071f, -1.0f] as Array<Float>;
+
     // The outline of a part of a ring, as points [x, y] for a polygon: between two radii and the
     // angles `first` and `last`, with corners of a radius; of it, only what lies between the angles
     // `low` and `high`. A watch fills a polygon of at most 64 points, so a long part is drawn in pieces
     // (pieces()), each a low and a high of its own.
+    //
+    // Holding a point's angle to the limits cuts the shape along the limit's ray, since a corner's
+    // radius only grows towards the arc it leads to. No function is called for a point: a full day's
+    // outlines are most of what an update costs, and a watch stops one that costs too much.
     function outline(
         near as Float, far as Float, first as Float, last as Float, corner as Float, low as Float, high as Float
-    ) as Array<[Float, Float]> {
-        var points = [] as Array<[Float, Float]>;
-        // Where the arcs meet the corners, as angles from the ends.
-        var farTurn = corner / (far - corner);
-        var nearTurn = corner / (near + corner);
-        _corner(points, far - corner, first + farTurn, corner, -1, 0, low, high);
-        _arc(points, far, first + farTurn, last - farTurn, low, high);
-        _corner(points, far - corner, last - farTurn, corner, 0, 1, low, high);
-        _corner(points, near + corner, last - nearTurn, corner, 1, 2, low, high);
-        _arc(points, near, last - nearTurn, first + nearTurn, low, high);
-        _corner(points, near + corner, first + nearTurn, corner, 2, 3, low, high);
+    ) as Array<[Numeric, Numeric]> {
+        var points = [] as Array<[Numeric, Numeric]>;
+        for (var side = 0; side < 4; side++) {
+            // Corners 0 and 1 are the far arc's, 2 and 3 the near one's.
+            var radius = side < 2 ? far - corner : near + corner;
+            var turn = corner / radius;
+            var at = side == 0 || side == 3 ? first + turn : last - turn;
+            // A square corner is one point.
+            var step = corner > 0.0f ? 1 : 3;
+            for (var i = corner > 0.0f ? 0 : 1; i < 3; i += step) {
+                var out = radius + corner * OUTWARDS[side * 2 + i];
+                var angle_ = at + corner * ONWARDS[side * 2 + i] / out;
+                angle_ = angle_ < low ? low : (angle_ > high ? high : angle_);
+                points.add([cx + out * Math.sin(angle_), cy - out * Math.cos(angle_)]);
+            }
+            if (side == 1 || side == 3) {
+                continue;
+            }
+            // The arc to the next corner: points between the two, 8 degrees apart or less, which is
+            // within half a pixel of it on the largest screen.
+            var end = side == 0 ? last - turn : first + turn;
+            at = at < low ? low : (at > high ? high : at);
+            end = end < low ? low : (end > high ? high : end);
+            var arc = side == 0 ? far : near;
+            var steps = ((end - at).abs() / 0.14f).toNumber() + 1;
+            var part = (end - at) / steps;
+            for (var i = 1; i < steps; i++) {
+                at += part;
+                points.add([cx + arc * Math.sin(at), cy - arc * Math.cos(at)]);
+            }
+        }
         return points;
-    }
-
-    // A corner: a quarter of a circle around a point on the ring, between two of the directions back
-    // (-1), out (0), on (1), in (2) and back again (3), in three points.
-    private function _corner(
-        points as Array<[Float, Float]>, radius as Float, at as Float, corner as Float, start as Number, end as Number,
-        low as Float, high as Float
-    ) as Void {
-        for (var i = 0; i <= 2; i++) {
-            var turn = (start + (end - start) * i / 2.0f) * Math.PI / 2;
-            var out = radius + corner * Math.cos(turn).toFloat();
-            var on = corner * Math.sin(turn).toFloat();
-            _add(points, out, at + on / out, low, high);
-        }
-    }
-
-    // Points along an arc, 6 degrees apart or less, its ends left to the corners.
-    private function _arc(
-        points as Array<[Float, Float]>, radius as Float, start as Float, end as Float, low as Float, high as Float
-    ) as Void {
-        var a = _held(start, low, high);
-        var b = _held(end, low, high);
-        var steps = ((b - a).abs() / 0.105f).toNumber() + 1;
-        for (var i = 0; i <= steps; i++) {
-            _add(points, radius, a + (b - a) * i / steps, low, high);
-        }
-    }
-
-    // Holding a point's angle to the limits cuts the shape along the limit's ray: a corner's radius
-    // only grows towards the arc it leads to.
-    private function _add(points as Array<[Float, Float]>, radius as Float, at as Float, low as Float, high as Float) as Void {
-        var held = _held(at, low, high);
-        points.add([x(radius, held), y(radius, held)]);
-    }
-
-    private function _held(a as Float, low as Float, high as Float) as Float {
-        return a < low ? low : (a > high ? high : a);
     }
 
     // The limits of the pieces a part between two angles is drawn in: a third of a turn each at most,

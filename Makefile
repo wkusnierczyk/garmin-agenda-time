@@ -205,7 +205,8 @@ sideload:
 	  test $$n -lt $(TRIES) || { echo "Install failed after $(TRIES) attempts."; exit 1; }; \
 	  echo "Install attempt $$n of $(TRIES) failed; trying again in $${gap}s."; \
 	  sleep $$gap; n=$$((n+1)); gap=$$((gap*2)); \
-	done
+	done; \
+	test "$(EDITION)" != dev || tools/sideload.sh log $(APP).TXT
 
 # The store bundle: one signed .iq with a .prg for every product the manifest names. The old
 # bundle is deleted before the build, so a failed one cannot leave it at the path an upload is

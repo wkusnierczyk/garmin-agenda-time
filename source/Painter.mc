@@ -64,7 +64,7 @@ class Painter {
             _now = now;
             _minuteOfDay = minuteOfDay;
             _current = Agenda.current(_events, now);
-            _shown = _current != null ? _current : Agenda.next(_events, now, now - minuteOfDay + 1440);
+            _shown = _current != null ? _current : Agenda.next(_events, now, Now.nextMidnight(now, minuteOfDay));
             _dc = dc;
             _rows = _fitRows();
             _dc = null;
@@ -312,34 +312,52 @@ class Painter {
         var corner = 0.013f * 454.0f * _scale;
         var most = (far - near) / 2 < (span[1] - span[0]) * near / 2 ? (far - near) / 2 : (span[1] - span[0]) * near / 2;
         corner = corner < most ? corner : most;
-        var key = 1.5f * _scale;
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        _fillPart(dc, gauge, near - key, far + key, span[0] - key / near, span[1] + key / near, corner + key, -10.0f);
         if (past) {
-            dc.setColor(Colors.PAST, Graphics.COLOR_TRANSPARENT);
-        } else if (event.isCurrent(_now)) {
-            // The elapsed part dimmed, the rest over it from the hand on.
-            dc.setColor(Colors.dim(color, Colors.ELAPSED), Graphics.COLOR_TRANSPARENT);
-            _fillPart(dc, gauge, near, far, span[0], span[1], corner, -10.0f);
-            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            if (hand < span[1]) {
-                _fillPart(dc, gauge, near, far, span[0], span[1], corner, hand);
-            }
-            return;
-        } else {
-            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            color = Colors.PAST;
         }
-        _fillPart(dc, gauge, near, far, span[0], span[1], corner, -10.0f);
+        var running = event.isCurrent(_now);
+        var pieces = Gauge.pieces(span[0], span[1]);
+        for (var i = 0; i < pieces.size(); i++) {
+            var points = gauge.outline(near, far, span[0], span[1], corner, pieces[i][0], pieces[i][1]) as Array<Graphics.Point2D>;
+            if (i == 0) {
+                _drawKeyline(dc, gauge, points, pieces.size() == 1, near, far, span[0], span[1]);
+            }
+            // The part of the event in progress that has passed is dimmed.
+            dc.setColor(running ? Colors.dim(color, Colors.ELAPSED) : color, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon(points);
+        }
+        if (running && hand < span[1]) {
+            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            pieces = Gauge.pieces(hand > span[0] ? hand : span[0], span[1]);
+            for (var i = 0; i < pieces.size(); i++) {
+                dc.fillPolygon(gauge.outline(near, far, span[0], span[1], corner, pieces[i][0], pieces[i][1]) as Array<Graphics.Point2D>);
+            }
+        }
     }
 
-    // A part of the ring, from the angle `start` on if that is later than its own.
-    private function _fillPart(
-        dc as Graphics.Dc, gauge as Gauge, near as Float, far as Float, first as Float, last as Float,
-        corner as Float, start as Float
+    // The black keyline around an event (5.4), under it: a line along its outline, twice as wide as what
+    // shows. An event long enough for several pieces gets it as one plain shape a keyline larger.
+    private function _drawKeyline(
+        dc as Graphics.Dc, gauge as Gauge, points as Array<Graphics.Point2D>, whole as Boolean, near as Float, far as Float,
+        first as Float, last as Float
     ) as Void {
-        var pieces = Gauge.pieces(start > first ? start : first, last);
+        var key = 1.5f * _scale;
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        if (whole) {
+            dc.setPenWidth(Math.round(2 * key));
+            var from = points[points.size() - 1];
+            for (var i = 0; i < points.size(); i++) {
+                var to = points[i];
+                dc.drawLine(from[0], from[1], to[0], to[1]);
+                from = to;
+            }
+            return;
+        }
+        var edge = key / near;
+        var pieces = Gauge.pieces(first - edge, last + edge);
         for (var i = 0; i < pieces.size(); i++) {
-            dc.fillPolygon(gauge.outline(near, far, first, last, corner, pieces[i][0], pieces[i][1]) as Array<Graphics.Point2D>);
+            dc.fillPolygon(gauge.outline(near - key, far + key, first - edge, last + edge, 0.0f, pieces[i][0], pieces[i][1])
+                as Array<Graphics.Point2D>);
         }
     }
 
@@ -379,10 +397,11 @@ class Painter {
             return [] as Array<[String, Graphics.FontType]>;
         }
         var s = _settings;
-        var midnight = _now - _minuteOfDay;
+        // By each moment's own local time: on the day the clocks change, the events beyond the change are
+        // not as far from midnight as they say.
         var times = event.isCurrent(_now)
-            ? TimeText.until(TimeText.ofEvent(event.end - midnight, s.twentyFour, s.padded), event.end - _now)
-            : TimeText.upcoming(TimeText.ofEvent(event.start - midnight, s.twentyFour, s.padded), event.start - _now);
+            ? TimeText.until(TimeText.ofEvent(Now.localMinute(event.end), s.twentyFour, s.padded), event.end - _now)
+            : TimeText.upcoming(TimeText.ofEvent(Now.localMinute(event.start), s.twentyFour, s.padded), event.start - _now);
         return [
             _fitRow(event.title, "No event title", _fonts.title),
             s.titleOnly ? ["", _fonts.row] : _fitRow(event.description, "No event description", _fonts.row),

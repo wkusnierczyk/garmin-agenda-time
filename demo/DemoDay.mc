@@ -27,4 +27,16 @@ module DemoDay {
         return out;
     }
 
+    // The fullest day a feed can bring (Feed.mc): 24 events from 7:00 on, each overlapping the next
+    // two, with the longest texts. For the device gate, which needs the face's heaviest scene.
+    function full(midnight as Number) as Array<AgendaEvent> {
+        var out = [] as Array<AgendaEvent>;
+        for (var i = 0; i < 24; i++) {
+            var start = midnight + 420 + 37 * i;
+            out.add(new AgendaEvent(start, start + 95, i % 5, i % 3, "Przegląd architektury systemu zdarzeń 12",
+                "Zażółć gęślą jaźń, a potem omówienie wyników i plan na jutro"));
+        }
+        return out;
+    }
+
 }
