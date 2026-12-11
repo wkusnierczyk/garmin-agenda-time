@@ -4,7 +4,7 @@
  * answers only a request that carries your key.
  *
  * Script properties (Project Settings):
- *   KEY        a long random text; the feed's address ends in ?key=<it>
+ *   KEY        a long random text, letters and digits only; the feed's address ends in ?key=<it>
  *   CALENDARS  optional: calendar ids, separated by commas; without it, your default calendar
  *
  * The answer, read by source/utils/Feed.mc:
@@ -40,11 +40,16 @@ function doGet(request) {
     return json({ error: 'wrong or missing key' });
   }
   var now = new Date();
-  var from = new Date(now.getTime() - 12 * 3600 * 1000);
+  // A whole day back, whatever the wearer's time zone: the fixed gauge shows the day from its start.
+  var from = new Date(now.getTime() - 24 * 3600 * 1000);
   var to = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
   var ids = (properties.getProperty('CALENDARS') || '').split(',').map(trim).filter(Boolean);
-  var calendars = ids.length ? ids.map(function (id) { return CalendarApp.getCalendarById(id); }).filter(Boolean)
+  var calendars = ids.length ? ids.map(function (id) { return CalendarApp.getCalendarById(id); })
     : [CalendarApp.getDefaultCalendar()];
+  if (calendars.indexOf(null) >= 0) {
+    // Not an empty day: the watch keeps what it has, and says that this is no feed.
+    return json({ error: 'no such calendar: ' + ids[calendars.indexOf(null)] });
+  }
   var events = [];
   calendars.forEach(function (calendar) {
     calendar.getEvents(from, to).forEach(function (event) { events.push(plain(event)); });
@@ -74,8 +79,8 @@ function plain(event) {
 
 /**
  * The answer: without all-day and declined events and working locations, each event once though it is
- * in two calendars, in the order they start. Of more than the watch keeps, those that ended longest
- * ago go first, then those farthest ahead.
+ * in two calendars, in the order they start. Of more than the watch keeps, those that ended go first,
+ * from the earliest, then those farthest ahead.
  */
 function feed(events, now) {
   var seen = {};
@@ -86,18 +91,13 @@ function feed(events, now) {
     seen[e.id] = true;
     return true;
   }).sort(function (a, b) { return a.start - b.start; });
-  while (kept.length > MOST) {
-    if (kept[0].end <= now.getTime()) {
-      kept.shift();
-    } else {
-      kept.pop();
-    }
-  }
+  var surplus = kept.length - MOST;
+  kept = kept.filter(function (e) { return surplus <= 0 || e.end > now.getTime() || surplus-- <= 0; }).slice(0, MOST);
   return {
     v: 1,
     events: kept.map(function (e) {
       return [Math.floor(e.start / 60000), Math.floor(e.end / 60000), typeOf(e), importanceOf(e),
-        cut(e.title, TITLE), cut(e.description, DESCRIPTION)];
+        cut(e.title, TITLE), cut(plainText(e.description), DESCRIPTION)];
     })
   };
 }
@@ -116,10 +116,15 @@ function importanceOf(e) {
   return marked === undefined ? IMPORTANCE.NORMAL : marked;
 }
 
-/** The text on one line, without its markup, cut to a length. */
+/** A description without its markup, which Google Calendar's editor puts there; a title has none. */
+function plainText(text) {
+  return String(text || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+/** The text on one line, cut to a length. */
 function cut(text, most) {
-  return Array.from(trim(String(text || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' '))).slice(0, most).join('');
+  return Array.from(trim(String(text || '').replace(/\s+/g, ' '))).slice(0, most).join('');
 }
 
 function trim(text) {

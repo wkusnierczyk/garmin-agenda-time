@@ -1,5 +1,6 @@
 using Toybox.System;
 using Toybox.Time;
+using Toybox.Time.Gregorian;
 
 import Toybox.Lang;
 
@@ -20,6 +21,21 @@ module Now {
     function minuteOfDay() as Number {
         var clock = System.getClockTime();
         return clock.hour * 60 + clock.min;
+    }
+
+    // The minute of the day a moment falls on, by the local time of that moment.
+    (:live)
+    function localMinute(minutes as Number) as Number {
+        var info = Gregorian.info(new Time.Moment(minutes * 60), Time.FORMAT_SHORT);
+        return info.hour * 60 + info.min;
+    }
+
+    // The local midnight that ends the day. 26 hours after the day's start is early the next day,
+    // whether the day has 23, 24 or 25.
+    (:live)
+    function nextMidnight(now as Number, minuteOfDay as Number) as Number {
+        var early = now - minuteOfDay + 1560;
+        return early - localMinute(early);
     }
 
     // Whether to draw the always-on scene. The sleep callbacks alone are not enough: a watch updates

@@ -38,6 +38,7 @@ const tests = {
     const [, , , , title, description] = feed([event({ title: 'é'.repeat(50), description: '<p>Room&nbsp;1</p>\n<b>A &amp; B</b>' })]).events[0];
     assert.strictEqual(title, 'é'.repeat(40));
     assert.strictEqual(description, 'Room 1 A & B');
+    assert.strictEqual(feed([event({ title: 'A <-> B if x<5 and y>3' })]).events[0][4], 'A <-> B if x<5 and y>3');
   },
   'of too many events the oldest go first, then the farthest'() {
     const many = [];
@@ -48,6 +49,23 @@ const tests = {
     assert.strictEqual(events[0][0], at('01:06') / 60000);
     assert.strictEqual(events[23][0], at('15:19') / 60000);
     assert.strictEqual(feed(many.slice(10).concat(many.slice(10).map((e) => ({ ...e, id: e.id + 'b' })))).events.length, 24);
+  },
+  'an ended event goes before a coming one even behind an event still in progress'() {
+    const long = [event({ id: 'long', start: at('20:00', '09'), end: at('20:00') })];
+    for (let i = 0; i < 10; i++) long.push(event({ id: 'p' + i, start: at('01:00') + i * 60000, end: at('02:00') + i * 60000 }));
+    for (let i = 0; i < 20; i++) long.push(event({ id: 'f' + i, start: at('15:00') + i * 60000, end: at('18:00') + i * 60000 }));
+    const starts = feed(long).events.map((e) => e[0]);
+    assert.strictEqual(starts.length, 24);
+    assert.strictEqual(starts.filter((s) => s >= at('15:00') / 60000).length, 20);
+    assert.strictEqual(starts[0], at('20:00', '09') / 60000);
+  },
+  'a calendar that does not exist is an error, not an empty day'() {
+    script.PropertiesService = { getScriptProperties: () => ({ getProperty: (n) => ({ KEY: 'k', CALENDARS: 'a@x, typo@x' })[n] }) };
+    script.ContentService = { MimeType: { JSON: 'json' }, createTextOutput: (text) => ({ text, setMimeType() { return this; } }) };
+    script.CalendarApp = { getCalendarById: (id) => (id === 'a@x' ? { getEvents: () => [] } : null) };
+    const answer = JSON.parse(script.doGet({ parameter: { key: 'k' } }).text);
+    assert.strictEqual(answer.events, undefined);
+    assert.match(answer.error, /typo@x/);
   },
   'a request without the key gets no events'() {
     let reads = 0;

@@ -22,6 +22,8 @@ module AgendaStore {
     // error, or NOT_A_FEED.
     const STATUS = "feed";
     const NOT_A_FEED = 1;
+    // A hash of the address the events come from.
+    const SOURCE = "source";
 
     function key(set as Number, i as Number) as String {
         return (set == 0 ? "a" : "b") + i;
@@ -59,10 +61,29 @@ module AgendaStore {
         return out;
     }
 
-    // Forgets the events, when there is no feed any more.
-    function clear() as Void {
+    // Whether the events are, or will be, this address's.
+    function isFrom(url as String) as Boolean {
+        var from = Storage.getValue(SOURCE);
+        return from instanceof Lang.Number && from == url.hashCode();
+    }
+
+    function hasSource() as Boolean {
+        return Storage.getValue(SOURCE) != null;
+    }
+
+    // Forgets everything, for another address or for none.
+    function restart(url as String?) as Void {
         Storage.deleteValue(HEAD);
         Storage.deleteValue(STATUS);
+        for (var i = 0; i < Feed.MOST / PER_KEY; i++) {
+            Storage.deleteValue(key(0, i));
+            Storage.deleteValue(key(1, i));
+        }
+        if (url == null) {
+            Storage.deleteValue(SOURCE);
+        } else {
+            Storage.setValue(SOURCE, url.hashCode());
+        }
     }
 
     function setStatus(result as Number) as Void {

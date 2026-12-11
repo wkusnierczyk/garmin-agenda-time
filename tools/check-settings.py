@@ -29,17 +29,23 @@ def ok(cond, msg):
         fail.append(msg)
 
 
+def phone_key(setting):
+    return setting.get('propertyKey').split('.')[1]
+
+
 def read(path):
     return open(path, encoding='utf-8').read()
 
 
 properties = {p.get('id'): (p.get('type'), (p.text or '').strip()) for p in ET.parse('resources/properties/properties.xml').getroot()}
 strings = {s.get('id') for s in ET.parse('resources/strings/strings.xml').getroot()}
-phone = {}
+phone, ranges = {}, {}
 for s in ET.parse('resources/settings/settings.xml').getroot():
     config = s.find('settingConfig')
     phone[s.get('propertyKey').split('.')[1]] = (
         s.get('title').split('.')[1], config.get('type'), [(int(e.get('value')), e.text.split('.')[1]) for e in config])
+    if config.get('type') == 'numeric':
+        ranges[phone_key(s)] = (int(config.get('min')), int(config.get('max')))
 rows = read('source/utils/MenuRows.mc')
 names = dict(re.findall(r'"(\w+)" => Rez\.Strings\.(Setting\w+)', rows))
 labels = {k: re.findall(r'Rez\.Strings\.(\w+)', v) for k, v in re.findall(r'key\.equals\("(\w+)"\)\) \{\s*return \[(Rez[^\]]+)\]', rows)}
@@ -50,6 +56,19 @@ defaults = {'colorHours': hexes('HOURS_COLOR')[0], 'colorMinutes': hexes('UNIFOR
 for group in ('TYPE', 'IMPORTANCE'):
     keys = re.findall(r'"(\w+)"', re.search(group + r'_KEYS = ([^;]+);', code).group(1))
     defaults.update(zip(keys, hexes(group + '_COLORS')))
+
+# Which field read() reads each color into, and which field the menu shows for it.
+reads = {k: f for f, k in re.findall(r's\.(\w+) = color\("(\w+)"', code)}
+fields = dict(re.findall(r'"(color\w+)" => s\.(\w+)', rows))
+for group, field in (('TYPE', 'typeColors'), ('IMPORTANCE', 'importanceColors')):
+    for key in re.findall(r'"(\w+)"', re.search(group + r'_KEYS = ([^;]+);', code).group(1)):
+        fields[key] = field
+        if re.search(rf's\.{field} = _colors\({group}_KEYS, {group}_COLORS\);', code):
+            reads[key] = field
+hours = [tuple(map(int, pair)) for pair in re.findall(r'\[(\d+), (\d+)\]', re.search(r'hoursOf.*?\}', rows, re.S).group(0))]
+ok([ranges.get('dayStart'), ranges.get('dayEnd')] == hours, f"the hours on the phone, {ranges}, must be the watch's, {hours}")
+for key, (_, most) in ranges.items():
+    ok(re.search(rf'getChoice\("{key}", \d+, {most + 1}\)', code) is not None, f'{key}: the code must read up to {most}')
 
 settings = set(properties) - {MARKER}
 ok(set(phone) == settings, f'the phone must list exactly the properties (differ: {sorted(set(phone) ^ settings)})')
@@ -67,6 +86,7 @@ for key in sorted(settings):
        f'{key}: a {config} on the phone must not be a {kind} property')
     if kind == 'string':
         ok(default == '#' + defaults.get(key, ''), f"{key}: the property's default {default} must be the code's #{defaults.get(key)}")
+        ok(reads.get(key) == fields.get(key), f'{key}: Settings.read must read it into {fields.get(key)} (reads it into {reads.get(key)})')
         continue
     call = re.search(r'get(?:Boolean|Choice)\("' + key + r'", ([\w.]+)(?:, (\d+))?\)', code)
     ok(call is not None, f'{key}: Settings.read must read it')

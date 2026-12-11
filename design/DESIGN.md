@@ -117,7 +117,7 @@ Drawn on the side of the line away from the bars. Ticks and labels are separate 
 - **Equal length:** every bar ends at the same distance from the line: the smaller of 2% + 44.05%, and the room left 9 px inside the bezel at both ends of the timeline (10 px on rectangular screens; in horizontal also the timeline band height). Bars near the middle of the line are therefore not longer than those at the ends.
 - Corner radius 1.3%.
 - A 1.5 px black keyline around each bar keeps touching or overlapping bars separable.
-- **Overlaps:** events are assigned lanes greedily in start order (the first lane free at the event's start). Each lane starts 4% further from the line and ends at the same place, so it is 4% shorter.
+- **Overlaps:** events are assigned lanes greedily in start order (the first lane free at the event's start). Each lane starts 4% further from the line and ends at the same place, so it is 4% shorter, down to 4 px.
 - No event dots on the line.
 - Past events are #4A4A4A. The event in progress shows its elapsed part (from its start up to now, along the time axis) in its own color at 40% brightness.
 
@@ -243,7 +243,7 @@ Not designed yet (§11). The simulator's preview is a placeholder that follows G
 
 | Item | Status | Notes |
 |---|---|---|
-| Calendar data source | For the build | Not part of the design. Watch faces cannot read the phone calendar; the calendar complication gives only the next event's time. Options: a background web request to a calendar feed (for example a Google Apps Script proxy returning today's and tomorrow's events as compact JSON, under the 8 KB background limit, refreshed at most every 5 minutes), or a companion phone app using the Mobile SDK. |
+| Calendar data source | Provisional | Built as the first option below, a feed the wearer sets up (`docs/calendar.md`); the owner has yet to confirm it. Not part of the design. Watch faces cannot read the phone calendar; the calendar complication gives only the next event's time. Options: a background web request to a calendar feed (for example a Google Apps Script proxy returning today's and tomorrow's events as compact JSON, under the 8 KB background limit, refreshed at most every 5 minutes), or a companion phone app using the Mobile SDK. |
 | Always-on mode | Open | AMOLED rules: at most 10% of pixels lit, no pixel lit for more than 3 minutes. §9.4 is a placeholder. |
 | Past, line and free-gray colors | Open | Still adjustable in the simulator; not decided whether they become user settings. |
 | Optical alignment of the time | Open | Fixed digit cells leave a narrow "1" slightly inset from the shared edge. Correcting it would move the time once an hour. |

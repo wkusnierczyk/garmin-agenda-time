@@ -90,6 +90,11 @@ class LayoutTest {
                     inside(name + " last bar", l, l.bar(360, 400, 0));
                     inside(name + " info box", l, [l.infoX, l.infoY, l.infoWidth, l.infoHeight]);
                     Test.assertMessage(l.barEnd > l.laneStart(2), name + " has room for three lanes");
+                    var deep = l.bar(0, 60, 9);
+                    var shallow = l.bar(0, 60, 0);
+                    near(logger, name + ", the tenth lane ends where the first does",
+                        kind == Layout.VERTICAL ? deep[0] + deep[2] : deep[1],
+                        kind == Layout.VERTICAL ? shallow[0] + shallow[2] : shallow[1]);
                 }
             }
         }

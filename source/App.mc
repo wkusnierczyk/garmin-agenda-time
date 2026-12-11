@@ -41,6 +41,7 @@ class App extends Application.AppBase {
     (:typecheck(disableBackgroundCheck))
     function onSettingsChanged() as Void {
         FeedSchedule.update();
+        // It makes the face read the events again too, which a new address has just emptied.
         var face = _shown();
         if (face != null) {
             face.settingsChanged();
