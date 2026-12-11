@@ -490,8 +490,10 @@ function draw(){
     if((T.hourTicks||T.hourLabels)&&!aod){
       for(let hr=Math.ceil(t0/60);gauge?hr*60<=t1:hr*60<t1;hr++){
         const t=hr*60,past=t<now,major=((hr%3)+3)%3===0;
-        if(T.hourTicks){ctx.strokeStyle=C(past?S.color.past:"#7A7A7A");ctx.lineWidth=1.5*s;line2(pt(rT-2*s,t),pt(rT-(major?9:5)*s,t))}
-        if(T.hourLabels&&major&&Math.abs(A(t)-A(hand))>Math.PI/15){const q=pt(rT-19*s,t);ctx.fillStyle=C(past?"#555555":"#8A8A8A");ctx.font=`${Math.round(12*s)}px "Ubuntu Mono", monospace`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(pad2(((hr%24)+24)%24),q[0],q[1])}
+        // the gauge has larger labels, in place of their ticks (15.3)
+        const named=T.hourLabels&&major&&Math.abs(A(t)-A(hand))>Math.PI/(gauge?13:15);
+        if(T.hourTicks&&!(gauge&&named)){ctx.strokeStyle=C(past?S.color.past:"#7A7A7A");ctx.lineWidth=1.5*s;line2(pt(rT-2*s,t),pt(rT-(major?9:5)*s,t))}
+        if(named){const q=pt(rT-(gauge?14:19)*s,t);ctx.fillStyle=C(gauge?(past?"#7A7A7A":"#C0C0C0"):past?"#555555":"#8A8A8A");ctx.font=`${Math.round((gauge?20:12)*s)}px "Ubuntu Mono", monospace`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(pad2(((hr%24)+24)%24),q[0],q[1])}
       }
     }
     // events: annular sectors from start to end, between the track (plus gap) and the bezel; rounded corners

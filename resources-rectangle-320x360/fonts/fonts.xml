@@ -20,6 +20,7 @@
         <font id="RowV" filename="RowV-14.fnt" antialias="true"/>
         <font id="RowG" filename="RowG-12.fnt" antialias="true"/>
         <font id="HourLabel" filename="HourLabel-8.fnt" antialias="true"/>
+        <font id="HourLabelG" filename="HourLabelG-14.fnt" antialias="true"/>
         <font id="AlwaysOnH" filename="AlwaysOnH-51.fnt" antialias="true"/>
         <font id="AlwaysOnV" filename="AlwaysOnV-57.fnt" antialias="true"/>
         <font id="AlwaysOnG" filename="AlwaysOnG-43.fnt" antialias="true"/>

@@ -1,7 +1,7 @@
 # Agenda Time. Design
 
 Status: Horizontal and vertical complete; gauge proposed; radial in design  
-Version: 1.5  
+Version: 1.6  
 Date: 2026-12-11  
 Owner: Wacek  
 Platform: Garmin Connect IQ watch face, Monkey C  
@@ -275,6 +275,7 @@ Not designed yet (§11). The simulator's preview is a placeholder that follows G
 | Rolling window | The now dot stays in place, so the time and the info box anchor to it. |
 | A gauge layout, fixed or rotating, from 7:30 to 4:30 (owner, 2026-12-11) | Fixed shows the whole day at a glance and how far into it now is; rotating keeps now in one place, as the rolling window does. |
 | The gauge is open at the bottom | A start and an end that do not meet: the day reads as a span, not as a dial. |
+| The gauge's hour labels are 20 px and replace their ticks (owner, 2026-12-11) | At 12 px, on the watch, they could hardly be read. |
 | The gauge's text edge is set by its info box alone | Set by the time too, as in the horizontal layout, it cut the info box's third row. |
 
 ## 13. Appendix A. Fixed values
@@ -379,7 +380,8 @@ Time is proportional to the angle in both. Events outside the window are not dra
 
 - Geometry, ticks, labels, events, keylines, lanes and colors as the radial layout (§14.3), along this gauge's angles. The line has round caps at its two ends.
 - The line and the ticks are in the past color from the gauge's start to the hand, and in their own colors after it.
-- A label within 1/30 of a turn of the hand is left out, as in §14.3.
+- Labels larger than elsewhere and in place of the tick at their hour: 20 px Ubuntu Mono, #C0C0C0, #7A7A7A for past hours, centred 14 px inside the line. With the labels off, the ticks are all there.
+- A label within 1/26 of a turn of the hand is left out, and its tick drawn.
 - The hand and the now dot as §14.4.
 
 ### 15.4 Centre
