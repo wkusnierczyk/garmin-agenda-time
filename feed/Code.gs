@@ -52,7 +52,7 @@ function doGet(request) {
   }
   var events = [];
   calendars.forEach(function (calendar) {
-    calendar.getEvents(from, to).forEach(function (event) { events.push(plain(event)); });
+    calendar.getEvents(from, to).forEach(function (event) { events.push(plain(event, calendar.getId())); });
   });
   return json(feed(events, now));
 }
@@ -61,14 +61,18 @@ function json(value) {
   return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/** A calendar's event as plain data, for feed(). */
-function plain(event) {
+/**
+ * A calendar's event as plain data, for feed(). getMyStatus is the answer of the account that runs the
+ * script; of a calendar shared with it, the answer that counts is the calendar's own.
+ */
+function plain(event, calendarId) {
+  var owner = event.getGuestByEmail(calendarId);
   return {
     id: event.getId() + event.getStartTime().getTime(),
     start: event.getStartTime().getTime(),
     end: event.getEndTime().getTime(),
     allDay: event.isAllDayEvent(),
-    declined: String(event.getMyStatus()) === 'NO',
+    declined: String(owner ? owner.getGuestStatus() : event.getMyStatus()) === 'NO',
     kind: String(event.getEventType()),
     color: event.getColor(),
     guests: event.getGuestList().length,
