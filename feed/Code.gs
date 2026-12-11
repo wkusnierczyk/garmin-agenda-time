@@ -24,13 +24,19 @@ var MOST = 24, TITLE = 40, DESCRIPTION = 60;
  * personal otherwise.
  */
 var TYPE_RULES = [
-  [/\b(run|running|gym|swim|ride|yoga|workout|training|match)\b/i, TYPE.SPORT],
+  [/\b(run|running|gym|hyrox|swim|ride|yoga|workout|training|match)\b/i, TYPE.SPORT],
   [/\b(train|flight|bus|travel|drive|airport|station)\b/i, TYPE.TRAVEL],
   [/\b(focus|deep work|writing|review)\b/i, TYPE.FOCUS],
   [/\b(meeting|standup|sync|call|interview|1:1)\b/i, TYPE.MEETING]
 ];
 
-/** The event's color in Google Calendar that marks it: Tomato is high, Graphite is low. */
+/** A title that starts with this is of high importance; the watch does not show the mark. */
+var HIGH_MARK = /^\s*!+\s*/;
+
+/**
+ * The event's color in Google Calendar that marks it: Tomato is high, Graphite is low. A calendar shared
+ * with the script's account comes without its colors, so there only the title's mark works.
+ */
 var IMPORTANCE_BY_COLOR = { '11': IMPORTANCE.HIGH, '8': IMPORTANCE.LOW };
 
 function doGet(request) {
@@ -101,7 +107,7 @@ function feed(events, now) {
     v: 1,
     events: kept.map(function (e) {
       return [Math.floor(e.start / 60000), Math.floor(e.end / 60000), typeOf(e), importanceOf(e),
-        cut(e.title, TITLE), cut(plainText(e.description), DESCRIPTION)];
+        cut(String(e.title || '').replace(HIGH_MARK, ''), TITLE), cut(plainText(e.description), DESCRIPTION)];
     })
   };
 }
@@ -116,6 +122,9 @@ function typeOf(e) {
 }
 
 function importanceOf(e) {
+  if (HIGH_MARK.test(e.title)) {
+    return IMPORTANCE.HIGH;
+  }
   var marked = IMPORTANCE_BY_COLOR[e.color];
   return marked === undefined ? IMPORTANCE.NORMAL : marked;
 }

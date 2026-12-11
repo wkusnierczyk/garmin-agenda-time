@@ -34,6 +34,15 @@ const tests = {
     assert.strictEqual(type({ title: 'Hiring', guests: 2 }), 0);
     assert.strictEqual(type({ title: 'Dinner' }), 2);
   },
+  'the importance is by a mark before the title, which is not shown, then by the color'() {
+    const seen = (o) => { const e = feed([event(o)]).events[0]; return [e[3], e[4]]; };
+    assert.deepStrictEqual(seen({ title: '! Hiring panel' }), [0, 'Hiring panel']);
+    assert.deepStrictEqual(seen({ title: '!Hiring panel', color: '8' }), [0, 'Hiring panel']);
+    assert.deepStrictEqual(seen({ title: 'Launch!' }), [1, 'Launch!']);
+    assert.deepStrictEqual(seen({ title: 'Lunch', color: '11' }), [0, 'Lunch']);
+    assert.deepStrictEqual(seen({ title: 'Lunch', color: '8' }), [2, 'Lunch']);
+    assert.deepStrictEqual(seen({ title: null }), [1, '']);
+  },
   'texts are one plain line, cut by characters'() {
     const [, , , , title, description] = feed([event({ title: 'é'.repeat(50), description: '<p>Room&nbsp;1</p>\n<b>A &amp; B</b>' })]).events[0];
     assert.strictEqual(title, 'é'.repeat(40));
