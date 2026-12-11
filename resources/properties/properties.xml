@@ -1,0 +1,38 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
+
+    <!-- A schema marker, so that the property table exists at all: with no declared property,
+         Properties.getValue fails with a system error no catch clause sees, and an empty
+         element is not enough either (wkusnierczyk/garmin-matrix-time#91). It has no entry in a
+         settings screen, so it is invisible to the wearer. -->
+    <property id="settingsSchema" type="number">1</property>
+
+    <!-- The settings, in design/DESIGN.md section 10's order, with its defaults. A list is its
+         index; a color is text, "#RRGGBB". source/utils/Settings.mc reads them. -->
+    <property id="feedUrl" type="string"></property>
+    <property id="layout" type="number">0</property>
+    <property id="gauge" type="number">0</property>
+    <property id="dayStart" type="number">7</property>
+    <property id="dayEnd" type="number">22</property>
+    <property id="twentyFour" type="boolean">true</property>
+    <property id="padHour" type="boolean">true</property>
+    <property id="colorHours" type="string">#FFFFFF</property>
+    <property id="minutes" type="number">0</property>
+    <property id="colorMinutes" type="string">#3FC1D9</property>
+    <property id="hourTicks" type="boolean">true</property>
+    <property id="hourLabels" type="boolean">true</property>
+    <property id="eventInfo" type="number">0</property>
+    <property id="eventInProgress" type="number">0</property>
+    <property id="upcoming" type="boolean">true</property>
+    <property id="colorBy" type="number">0</property>
+    <property id="colorMeeting" type="string">#3D8BFF</property>
+    <property id="colorFocus" type="string">#FFB020</property>
+    <property id="colorPersonal" type="string">#3DDC84</property>
+    <property id="colorSport" type="string">#FF5A4E</property>
+    <property id="colorTravel" type="string">#B37BFF</property>
+    <property id="colorHigh" type="string">#FF4D3D</property>
+    <property id="colorNormal" type="string">#3FC1D9</property>
+    <property id="colorLow" type="string">#2E7480</property>
+    <property id="colorUniform" type="string">#3FC1D9</property>
+
+</properties>

@@ -1,0 +1,104 @@
+<settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
+
+    <!-- The settings on the phone, in every edition: design/DESIGN.md section 10's, in its order. On
+         the watch they are source/utils/MenuRows.mc's. A color is typed, "#RRGGBB"; what is no color
+         reads as the default. tools/check-settings.py holds the three to each other. -->
+    <setting propertyKey="@Properties.feedUrl" title="@Strings.SettingFeedUrl" prompt="@Strings.FeedUrlPrompt">
+        <settingConfig type="url"/>
+    </setting>
+    <setting propertyKey="@Properties.layout" title="@Strings.SettingLayout">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.LayoutHorizontal</listEntry>
+            <listEntry value="1">@Strings.LayoutVertical</listEntry>
+            <listEntry value="2">@Strings.LayoutGauge</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.gauge" title="@Strings.SettingGauge">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.GaugeFixed</listEntry>
+            <listEntry value="1">@Strings.GaugeRotating</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.dayStart" title="@Strings.SettingDayStart">
+        <settingConfig type="numeric" min="0" max="23"/>
+    </setting>
+    <setting propertyKey="@Properties.dayEnd" title="@Strings.SettingDayEnd">
+        <settingConfig type="numeric" min="1" max="24"/>
+    </setting>
+    <setting propertyKey="@Properties.twentyFour" title="@Strings.SettingTwentyFour">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.padHour" title="@Strings.SettingPadHour">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.colorHours" title="@Strings.SettingColorHours" prompt="@Strings.ColorPrompt">
+        <settingConfig type="alphaNumeric" maxLength="7"/>
+    </setting>
+    <setting propertyKey="@Properties.minutes" title="@Strings.SettingMinutes">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.MinutesEvent</listEntry>
+            <listEntry value="1">@Strings.MinutesFree</listEntry>
+            <listEntry value="2">@Strings.MinutesCustom</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.colorMinutes" title="@Strings.SettingColorMinutes" prompt="@Strings.ColorPrompt">
+        <settingConfig type="alphaNumeric" maxLength="7"/>
+    </setting>
+    <setting propertyKey="@Properties.hourTicks" title="@Strings.SettingHourTicks">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.hourLabels" title="@Strings.SettingHourLabels">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.eventInfo" title="@Strings.SettingEventInfo">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.EventInfoBoth</listEntry>
+            <listEntry value="1">@Strings.EventInfoTitle</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.eventInProgress" title="@Strings.SettingEventInProgress">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.InProgressIndicator</listEntry>
+            <listEntry value="1">@Strings.InProgressFilled</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.upcoming" title="@Strings.SettingUpcoming">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.colorBy" title="@Strings.SettingColorBy">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ColorByType</listEntry>
+            <listEntry value="1">@Strings.ColorByImportance</listEntry>
+            <listEntry value="2">@Strings.ColorByUniform</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.colorMeeting" title="@Strings.SettingColorMeeting" prompt="@Strings.ColorPrompt">
+        <settingConfig type="alphaNumeric" maxLength="7"/>
+    </setting>
+    <setting propertyKey="@Properties.colorFocus" title="@Strings.SettingColorFocus" prompt="@Strings.ColorPrompt">
+        <settingConfig type="alphaNumeric" maxLength="7"/>
+    </setting>
+    <setting propertyKey="@Properties.colorPersonal" title="@Strings.SettingColorPersonal" prompt="@Strings.ColorPrompt">
+        <settingConfig type="alphaNumeric" maxLength="7"/>
+    </setting>
+    <setting propertyKey="@Properties.colorSport" title="@Strings.SettingColorSport" prompt="@Strings.ColorPrompt">
+        <settingConfig type="alphaNumeric" maxLength="7"/>
+    </setting>
+    <setting propertyKey="@Properties.colorTravel" title="@Strings.SettingColorTravel" prompt="@Strings.ColorPrompt">
+        <settingConfig type="alphaNumeric" maxLength="7"/>
+    </setting>
+    <setting propertyKey="@Properties.colorHigh" title="@Strings.SettingColorHigh" prompt="@Strings.ColorPrompt">
+        <settingConfig type="alphaNumeric" maxLength="7"/>
+    </setting>
+    <setting propertyKey="@Properties.colorNormal" title="@Strings.SettingColorNormal" prompt="@Strings.ColorPrompt">
+        <settingConfig type="alphaNumeric" maxLength="7"/>
+    </setting>
+    <setting propertyKey="@Properties.colorLow" title="@Strings.SettingColorLow" prompt="@Strings.ColorPrompt">
+        <settingConfig type="alphaNumeric" maxLength="7"/>
+    </setting>
+    <setting propertyKey="@Properties.colorUniform" title="@Strings.SettingColorUniform" prompt="@Strings.ColorPrompt">
+        <settingConfig type="alphaNumeric" maxLength="7"/>
+    </setting>
+
+</settings>
