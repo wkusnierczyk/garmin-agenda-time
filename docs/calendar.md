@@ -45,8 +45,9 @@ each event's type and importance:
 
 - **Type:** by the words of the title (`TYPE_RULES` in the script, to change to your own), then a focus
   block as Focus, an event with guests as Meeting, and the rest as Personal.
-- **Importance:** high if you color the event Tomato in Google Calendar, low if Graphite, normal
-  otherwise.
+- **Importance:** high if the title starts with `!` ("! Hiring panel"; the watch leaves the mark out) or
+  you color the event Tomato in Google Calendar, low if you color it Graphite, normal otherwise. A
+  calendar shared with a second account comes without its colors, so there only the `!` works.
 
 ## When it is updated
 
