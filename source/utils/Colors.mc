@@ -10,6 +10,8 @@ module Colors {
     const TICK = 0x7A7A7A;
     const LABEL = 0x8A8A8A;
     const LABEL_PAST = 0x555555;
+    const GAUGE_LABEL = 0xC0C0C0;
+    const GAUGE_LABEL_PAST = 0x7A7A7A;
     const ALWAYS_ON_LINE = 0x5A5A5A;
     const ALWAYS_ON_TIME = 0xB0B0B0;
 
