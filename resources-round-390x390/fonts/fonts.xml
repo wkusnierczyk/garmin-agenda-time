@@ -1,0 +1,33 @@
+<resources>
+
+    <!-- Written by tools/make-fonts.py (make fonts). -->
+    <fonts>
+        <font id="HourH" filename="HourH-56.fnt" antialias="true"/>
+        <font id="HourV" filename="HourV-51.fnt" antialias="true"/>
+        <font id="HourG" filename="HourG-52.fnt" antialias="true"/>
+        <font id="HourV12" filename="HourV12-41.fnt" antialias="true"/>
+        <font id="MinuteH" filename="MinuteH-56.fnt" antialias="true"/>
+        <font id="MinuteV" filename="MinuteV-51.fnt" antialias="true"/>
+        <font id="MinuteG" filename="MinuteG-52.fnt" antialias="true"/>
+        <font id="MinuteV12" filename="MinuteV12-41.fnt" antialias="true"/>
+        <font id="MeridiemH" filename="MeridiemH-19.fnt" antialias="true"/>
+        <font id="MeridiemV" filename="MeridiemV-14.fnt" antialias="true"/>
+        <font id="MeridiemG" filename="MeridiemG-18.fnt" antialias="true"/>
+        <font id="TitleH" filename="TitleH-23.fnt" antialias="true"/>
+        <font id="TitleV" filename="TitleV-18.fnt" antialias="true"/>
+        <font id="TitleG" filename="TitleG-18.fnt" antialias="true"/>
+        <font id="RowH" filename="RowH-18.fnt" antialias="true"/>
+        <font id="RowV" filename="RowV-14.fnt" antialias="true"/>
+        <font id="RowG" filename="RowG-14.fnt" antialias="true"/>
+        <font id="HourLabel" filename="HourLabel-10.fnt" antialias="true"/>
+        <font id="HourLabelG" filename="HourLabelG-17.fnt" antialias="true"/>
+        <font id="AlwaysOnH" filename="AlwaysOnH-56.fnt" antialias="true"/>
+        <font id="AlwaysOnV" filename="AlwaysOnV-51.fnt" antialias="true"/>
+        <font id="AlwaysOnG" filename="AlwaysOnG-52.fnt" antialias="true"/>
+        <font id="AlwaysOnV12" filename="AlwaysOnV12-41.fnt" antialias="true"/>
+        <font id="AlwaysOnMeridiemH" filename="AlwaysOnMeridiemH-19.fnt" antialias="true"/>
+        <font id="AlwaysOnMeridiemV" filename="AlwaysOnMeridiemV-14.fnt" antialias="true"/>
+        <font id="AlwaysOnMeridiemG" filename="AlwaysOnMeridiemG-18.fnt" antialias="true"/>
+    </fonts>
+
+</resources>
