@@ -82,6 +82,7 @@ FONTS = {
     'RowV': ('Regular', TEXT, 0, 'Event description and times, vertical'),
     'RowG': ('Regular', TEXT, 0, 'Event description and times, gauge'),
     'HourLabel': ('Mono', DIGITS, 0, 'Hour labels'),
+    'HourLabelG': ('Mono', DIGITS, 0, 'Hour labels, gauge'),
     'AlwaysOnH': ('Light', DIGITS, OUTLINE, 'Always-on time, horizontal'),
     'AlwaysOnV': ('Light', DIGITS, OUTLINE, 'Always-on time, vertical'),
     'AlwaysOnG': ('Light', DIGITS, OUTLINE, 'Always-on time, gauge'),
@@ -211,7 +212,7 @@ def sizes(shape, w, h):
         'MeridiemH': small(time_h), 'AlwaysOnMeridiemH': small(time_h),
         'MeridiemV': small(time_12), 'AlwaysOnMeridiemV': small(time_12),
         'TitleH': title_h, 'RowH': row_h, 'TitleV': title_v, 'RowV': row_v,
-        'HourLabel': whole(12 * s),
+        'HourLabel': whole(12 * s), 'HourLabelG': whole(20 * s),
     }
 
 

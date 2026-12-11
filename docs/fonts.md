@@ -42,6 +42,7 @@ to the em:
 | Event description and times, vertical | Ubuntu Regular | 14 | 18 | 13 | 14 | 15 | 17 | 17 |
 | Event description and times, gauge | Ubuntu Regular | 12 | 16 | 13 | 14 | 15 | 17 | 17 |
 | Hour labels | UbuntuMono Regular | 8 | 12 | 10 | 10 | 11 | 12 | 12 |
+| Hour labels, gauge | UbuntuMono Regular | 14 | 20 | 16 | 17 | 18 | 20 | 21 |
 | Always-on time, horizontal | Ubuntu Light, outlined | 51 | 69 | 51 | 56 | 59 | 65 | 66 |
 | Always-on time, vertical | Ubuntu Light, outlined | 57 | 80 | 46 | 51 | 55 | 59 | 61 |
 | Always-on time, gauge | Ubuntu Light, outlined | 43 | 60 | 48 | 52 | 55 | 60 | 62 |
