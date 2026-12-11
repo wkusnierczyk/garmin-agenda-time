@@ -40,7 +40,7 @@ class FontSet {
         alwaysOnMeridiem = _load([Rez.Fonts.AlwaysOnMeridiemH, Rez.Fonts.AlwaysOnMeridiemV, Rez.Fonts.AlwaysOnMeridiemG][kind]);
         title = _load([Rez.Fonts.TitleH, Rez.Fonts.TitleV, Rez.Fonts.TitleG][kind]);
         row = _load([Rez.Fonts.RowH, Rez.Fonts.RowV, Rez.Fonts.RowG][kind]);
-        label = _load(Rez.Fonts.HourLabel);
+        label = _load(kind == Layout.GAUGE ? Rez.Fonts.HourLabelG : Rez.Fonts.HourLabel);
     }
 
     private function _load(id as ResourceId) as WatchUi.FontResource {

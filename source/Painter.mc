@@ -253,8 +253,8 @@ class Painter {
         }
     }
 
-    // Ticks and labels inside the line, as on the straight timelines; no label within 1/30 of a turn of
-    // the hand (14.3).
+    // Ticks inside the line, as on the straight timelines; at every third hour a label in place of the
+    // tick, but within 1/26 of a turn of the hand, where the tick stays (15.3).
     private function _drawGaugeHours(dc as Graphics.Dc, gauge as Gauge, hand as Float) as Void {
         if (!_settings.ticks && !_settings.labels) {
             return;
@@ -265,15 +265,16 @@ class Painter {
             var ahead = h * 60 - _minuteOfDay;
             var at = gauge.angle(ahead);
             var labeled = (h + 24) % 3 == 0;
-            if (_settings.ticks) {
+            var named = _settings.labels && labeled && (at - hand).abs() > Math.PI / 13;
+            if (_settings.ticks && !named) {
                 dc.setColor(ahead < 0 ? Colors.PAST : Colors.TICK, Graphics.COLOR_TRANSPARENT);
                 _radial(dc, gauge, line - (labeled ? 9 : 5) * _scale, line - 2.0f * _scale, at, 1.5f * _scale);
             }
-            if (_settings.labels && labeled && (at - hand).abs() > Math.PI / 15) {
-                dc.setColor(ahead < 0 ? Colors.LABEL_PAST : Colors.LABEL, Graphics.COLOR_TRANSPARENT);
-                var radius = line - 19.0f * _scale;
+            if (named) {
+                dc.setColor(ahead < 0 ? Colors.GAUGE_LABEL_PAST : Colors.GAUGE_LABEL, Graphics.COLOR_TRANSPARENT);
+                var radius = line - 14.0f * _scale;
                 _text(dc, ((h + 24) % 24).format("%02d"), _fonts.label, gauge.x(radius, at),
-                    gauge.y(radius, at) + MIDDLE * 12.0f * _scale, Graphics.TEXT_JUSTIFY_CENTER);
+                    gauge.y(radius, at) + MIDDLE * 20.0f * _scale, Graphics.TEXT_JUSTIFY_CENTER);
             }
         }
     }
