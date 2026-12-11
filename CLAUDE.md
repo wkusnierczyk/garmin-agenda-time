@@ -7,41 +7,20 @@ face. How a face is built, tested, released and tracked is the garmin-playbook's
 
 ## State
 
-Design only. No Monkey C yet. The repository holds:
+In development on `dev-0.1.0` (scope `release:0.1.0`, milestone `Lite 0.1.0`; board "Agenda Time",
+project #57; umbrella `wkusnierczyk/garmin-watch-faces#60`). `design/DESIGN.md` is the design
+specification, authoritative for every value; `design/demo/simulator.html` is the interactive
+simulator, the behavioural reference where the spec is silent.
 
-| Path | Contents |
-|:--|:--|
-| `design/DESIGN.md` | the design specification: authoritative for every value |
-| `design/demo/simulator.html` | the interactive simulator: the behavioural reference where the spec is silent |
+## Open decisions
 
-## Starting the build
+The owner's open questions are listed in issue #6, each with what the build does meanwhile. Do not
+treat a provisional answer as settled.
 
-Run the playbook's `new-face.md` from step 0, reading each reference file when its step comes up.
-Copy from Matrix Time as `copy-kit.md` lists, not from `garmin-time-template`.
-
-Settle these with the owner before step 1; the design does not answer them:
-
-1. **The idea's issue and milestone** in `garmin-watch-faces`.
-2. **Display-type policy** (`reference/devices.md`). The owner targets AMOLED first and includes MIP only
-   where the face actually works on it. The simulator has MIP presets (64-colour snap), but the dimmed
-   elapsed part, the upcoming-event fade and the 0.7 % line were tuned on AMOLED: check them on MIP
-   before listing MIP products.
-3. **The owner's watch**, for the default `DEVICE` and the font reference resolution.
-4. **Editions**: which settings (`design/DESIGN.md` §10) are Premium. Lay out both editions from the
-   first commit (`reference/editions.md`).
-5. **Fonts**: the face uses Ubuntu (time, info box) and Ubuntu Mono (hour labels). Both are under the
-   **Ubuntu Font Licence 1.0**, not the OFL; in `google/fonts` they sit under `ufl/`, not `ofl/`, so the
-   playbook's font pipeline and credit wording (`reference/fonts.md`) need checking against that
-   licence. Ask whether to keep Ubuntu or switch to an OFL face; the hour-label font is an open
-   question anyway (§11).
-6. **Calendar data source** (§11): the build's first real decision, since it shapes the architecture.
-   A watch face cannot read the phone's calendar; the calendar complication gives only the next
-   event's start. Options: a background web request to a calendar feed (an Apps Script proxy
-   returning today's and tomorrow's events as compact JSON, within the background exit-data limit,
-   at most every 5 minutes), or a companion phone app on the Mobile SDK. Read
-   `reference/storage.md` (*The background service*) before choosing.
-7. **Layouts to ship**: horizontal and vertical are final. Radial (§14) is a draft: do not build it
-   until the owner settles it.
+- **Display type**: AMOLED only for now (`docs/devices.md`); MIP is #11.
+- **Reference watch**: the epix Pro (Gen 2) 47 mm, `epix2pro47mm`, the `Makefile`'s `DEVICE`.
+- **Layouts**: horizontal and vertical. Radial (`design/DESIGN.md` §14) is a draft: do not build it
+  until the owner settles it (#12).
 
 ## Face-specific rules
 
